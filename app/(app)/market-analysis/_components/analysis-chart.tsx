@@ -1,13 +1,12 @@
 'use client'
 
-import { useCallback,useEffect, useRef, useState } from 'react'
-import { CandlestickSeries, HistogramSeries, LineSeries, createChart, ColorType, type UTCTimestamp, type ISeriesApi, type IPriceLine, type MouseEventParams } from 'lightweight-charts'
+import { useCallback,useEffect, useMemo, useRef, useState } from 'react'
+import { CandlestickSeries, HistogramSeries, createChart, ColorType, type UTCTimestamp, type ISeriesApi, type IPriceLine, type MouseEventParams } from 'lightweight-charts'
 import {mountVolumeForce} from './volume-force-runtime'
 import type {VolumeForcePoint} from '@/lib/market-analysis/volume-weighted-force'
 import {TradeOptionOverlay,type OverlayCoordinates} from './trade-option-overlay'
 import type {PlottedSetup} from '@/lib/trade-evaluation/overlay-layout'
 import type { WorkspaceAnalysis } from '@/lib/market-analysis/workspace'
-import type { ScaleId } from '@/lib/market-analysis/scales'
 import type { Timeframe } from '@/lib/market-analysis/contracts'
 
 import type { TradeHypothesis, TradeLevel } from '@/lib/trade-evaluation/contracts'
@@ -15,14 +14,16 @@ import type { StrategyAssessment } from '@/lib/trade-evaluation/strategies'
 import { visibleEntryMidpoint } from '@/lib/trade-evaluation/entry-selection'
 import { normalizePrice } from '@/lib/trade-evaluation/hypothesis'
 
-export type AnalysisView = 'price' | 'overview' | 'trend' | 'range' | 'momentum' | 'transition'
+import {analyzeClusters,analyzeTrend, type AnalysisView, type PovConfig} from '@/lib/market-analysis/pov'
+import {PovOverlay} from './pov-overlay'
+export type {AnalysisView} from '@/lib/market-analysis/pov'
 const priceFormat = { type: 'price' as const, precision: 5, minMove: 0.00001 }
 
-export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, onPick, assessment, showReferences, draftPrice, registerMidpoint, historyPicking=false, onHistoryPick, profile='baseline',setups,onReview,liveVolume=false }: {
+export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, onPick, assessment, showReferences, draftPrice, registerMidpoint, historyPicking=false, onHistoryPick, config,setups,onReview,liveVolume=false }: {
   data: WorkspaceAnalysis; timeframe: Timeframe; view: AnalysisView
   hypothesis: TradeHypothesis; armedLevel: TradeLevel | null
   assessment?: StrategyAssessment; showReferences: boolean; draftPrice?: number
-  profile?:ScaleId
+  config:PovConfig
   liveVolume?:boolean
   setups?:readonly PlottedSetup[];onReview?:(id:string)=>void
   historyPicking?:boolean; onHistoryPick?:(closeTime:string)=>void
@@ -30,6 +31,11 @@ export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, o
   onPick: (level: TradeLevel, price: number, timeframe: Timeframe) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const povRef=useRef<PovOverlay|null>(null)
+  const histogramRef=useRef<ISeriesApi<'Histogram'>|null>(null)
+  const bars=data.snapshot.bars[timeframe]
+  const clusters=useMemo(()=>analyzeClusters(bars,config.cluster),[bars,config.cluster])
+  const trend=useMemo(()=>analyzeTrend(bars,config.trend),[bars,config.trend])
   const [volumeStatus,setVolumeStatus]=useState('')
   const [volumeTooltip,setVolumeTooltip]=useState<{point:VolumeForcePoint;active:boolean}|null>(null)
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -82,37 +88,16 @@ export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, o
     }
     chart.subscribeClick(click)
     candle.setData(bars.map((b,i) => ({ time: times[i], open:b.open, high:b.high, low:b.low, close:b.close })))
-    const f = profile==='baseline'?data.indicators[timeframe]:data.scaleIndicators[timeframe][profile]
-    const add = (values: readonly (number|null)[], token: string, title: string, pane = 0) => {
-      const line = chart.addSeries(LineSeries, { color: color(token), title, lineWidth: 1,
-        lastValueVisible: true, priceLineVisible: false, ...(pane === 0 ? { priceFormat } : {}) }, pane)
-      line.setData(values.map((value,i) => value === null ? { time: times[i] } : { time: times[i], value }))
-    }
+    const pov=new PovOverlay();povRef.current=pov;candle.attachPrimitive(pov)
     let volumeRuntime:ReturnType<typeof mountVolumeForce>|undefined
     let volumePoints=new Map<number,VolumeForcePoint>(),volumeAsOf=Date.parse(data.snapshot.asOf)
     const crosshair=(event:MouseEventParams)=>{const p=typeof event.time==='number'?volumePoints.get(event.time):undefined;setVolumeTooltip(p?{point:p,active:Date.parse(p.closeTime)>volumeAsOf}:null)}
-    if (view === 'trend') {
-      add(f.ichimoku.tenkan,'--chart-1','Tenkan')
-      add(f.ichimoku.kijun,'--chart-3','Kijun')
-      add(f.ichimoku.alignedA,'--chart-2','Aligned span A')
-      add(f.ichimoku.alignedB,'--chart-4','Aligned span B')
-    } else if (view === 'range') {
-      add(f.bollinger.upper,'--chart-1','Upper')
-      add(f.bollinger.middle,'--chart-5','Middle')
-      add(f.bollinger.lower,'--chart-1','Lower')
-    } else if (view === 'momentum') {
-      if(timeframe==='M3'){
-        const histogram=chart.addSeries(HistogramSeries,{base:0,title:'VW force',priceFormat:{type:'custom',formatter:v=>v.toFixed(0)},lastValueVisible:false,priceLineVisible:false,autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}})},1)
-        histogram.priceScale().applyOptions({autoScale:true,scaleMargins:{top:0.04,bottom:0}})
-        volumeRuntime=mountVolumeForce({series:histogram,bars:data.volumeBars?.length?data.volumeBars:data.snapshot.bars.M3,live:liveVolume,asOf:volumeAsOf,bull:color('--success'),bear:color('--destructive'),onStatus:setVolumeStatus,onPoints:(points,asOf)=>{volumePoints=points;volumeAsOf=asOf}})
-        chart.subscribeCrosshairMove(crosshair)
-      }else add(data.indicators[timeframe].force,'--chart-1','Signed force',1)
-    } else if (view === 'transition') {
-      add(f.bollinger.bandwidth,'--chart-1','Bandwidth',1)
-      add(f.atr,'--chart-3','ATR',2)
-    } else if (view === 'overview') {
-      add(f.dmi.adx,'--chart-1','ADX',1)
-      add(f.efficiencyRatio,'--chart-3','Efficiency',2)
+    const histogram=chart.addSeries(HistogramSeries,{base:0,title:timeframe==='M3'?'VW force':'Force',priceFormat:{type:'custom',formatter:v=>v.toFixed(0)},lastValueVisible:false,priceLineVisible:false,autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}})},1)
+    histogramRef.current=histogram
+    histogram.priceScale().applyOptions({autoScale:true,scaleMargins:{top:0.04,bottom:0}})
+    if(timeframe==='M3'){
+      volumeRuntime=mountVolumeForce({series:histogram,bars:data.volumeBars?.length?data.volumeBars:data.snapshot.bars.M3,live:liveVolume,asOf:volumeAsOf,bull:color('--success'),bear:color('--destructive'),onStatus:setVolumeStatus,onPoints:(points,asOf)=>{volumePoints=points;volumeAsOf=asOf}})
+      chart.subscribeCrosshairMove(crosshair)
     }
     chart.timeScale().fitContent()
     registerMidpoint(timeframe,()=>visibleEntryMidpoint(bars,chart.timeScale().getVisibleLogicalRange(),data.snapshot.pointSize))
@@ -129,8 +114,12 @@ export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, o
     frame=requestAnimationFrame(syncHandle)
     const observer = new ResizeObserver(() => chart.resize(node.clientWidth, node.clientHeight))
     observer.observe(node)
-    return () => { volumeRuntime?.stop();chart.unsubscribeCrosshairMove(crosshair);cancelAnimationFrame(frame); registerMidpoint(timeframe,null); drag.current=null; observer.disconnect(); chart.unsubscribeClick(click); coordinateReader.current=null; candleRef.current = null; lines.current = []; chart.remove() }
-  }, [data,timeframe,view,profile,liveVolume])
+    return () => { volumeRuntime?.stop();chart.unsubscribeCrosshairMove(crosshair);cancelAnimationFrame(frame); registerMidpoint(timeframe,null); drag.current=null; observer.disconnect(); chart.unsubscribeClick(click); coordinateReader.current=null; candleRef.current = null; lines.current = []; povRef.current=null;histogramRef.current=null; chart.remove() }
+  }, [data,timeframe,liveVolume,registerMidpoint])
+  useEffect(()=>{povRef.current?.setData(bars,clusters,trend,config.trend.opacity)
+    if(timeframe==='M15'){histogramRef.current?.setData(bars.map((b,i)=>({time:Date.parse(b.closeTime)/1000 as UTCTimestamp,value:clusters.scores[i],color:b.close>=b.open?'#26a69a':'#ef5350'})))}
+  },[data,timeframe,liveVolume,bars,clusters,trend,config.trend.opacity])
+  useEffect(()=>{povRef.current?.setVisible(view)},[data,timeframe,liveVolume,view])
   useEffect(() => {
     const candle = candleRef.current
     const node = host.current
@@ -148,27 +137,6 @@ export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, o
       lines.current.push(candle.createPriceLine({ price, title, color: css.getPropertyValue(token).trim(),
         lineWidth: 2, axisLabelVisible: true, lineVisible: true }))
     }
-    // Market boundaries are snapshot evidence, independent of trade submission
-    // and the optional SL/TP reference overlay.
-    const baseline=data.report.classifications[timeframe]
-    const classification=profile==='baseline'?baseline:data.report.scales[timeframe][profile].classification
-    if(classification.regime==='choppy'&&classification.displayRange){
-      const outer=classification.displayRange
-      const confidence=classification.boundaryConfidence==='established'?'':' ~'
-      const addBoundary=(price:number,title:string,token:string)=>{
-        lines.current.push(candle.createPriceLine({price,title,color:css.getPropertyValue(token).trim(),lineWidth:1,axisLabelVisible:true,lineVisible:true}))
-      }
-      if(outer.upper===outer.lower)addBoundary(outer.upper,'Flat range'+confidence,'--chart-3')
-      else{
-        addBoundary(outer.upper,(profile==='baseline'?'Outer':profile)+' high'+confidence,'--chart-3')
-        addBoundary(outer.lower,(profile==='baseline'?'Outer':profile)+' low'+confidence,'--chart-3')
-      }
-      const inner=profile==='baseline'?baseline.choppy?.inner:null
-      if(inner){
-        if(inner.upper!==outer.upper)addBoundary(inner.upper,'Inner high'+(inner.validated?'':' ~'),'--chart-5')
-        if(inner.lower!==outer.lower)addBoundary(inner.lower,'Inner low'+(inner.validated?'':' ~'),'--chart-5')
-      }
-    }
     if(showReferences&&assessment){
       const seen=new Set(levels.filter(([price])=>price!==null).map(([price])=>price!.toFixed(5)))
       const addReference=(price:number,title:string)=>{
@@ -182,11 +150,11 @@ export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, o
         addReference(z.lower,'Obstacle lower');addReference(z.upper,'Obstacle upper')
       }
     }
-  }, [hypothesis.entryPrice,hypothesis.stopLossPrice,hypothesis.takeProfitPrice,data,timeframe,view,profile,assessment,showReferences,draftPrice])
-  useEffect(()=>{const candle=candleRef.current;if(candle)candle.priceScale().applyOptions({autoScale:true})},[setups,data,timeframe,view,profile])
+  }, [hypothesis.entryPrice,hypothesis.stopLossPrice,hypothesis.takeProfitPrice,data,timeframe,liveVolume,assessment,showReferences,draftPrice])
+  useEffect(()=>{const candle=candleRef.current;if(candle)candle.priceScale().applyOptions({autoScale:true})},[setups,data,timeframe,liveVolume])
   return <div className="relative min-h-0 flex-1">
     <div ref={host} className={armedLevel||historyPicking?'absolute inset-0 cursor-crosshair':'absolute inset-0'} role="img" aria-label={timeframe+' completed candle chart, '+view+' indicators, UTC close timestamps'} />
-    {timeframe==='M3'&&view==='momentum'&&<div className="pointer-events-none absolute left-1 top-1 z-10 max-w-[80%] rounded bg-card/90 px-1 text-[10px] text-muted-foreground" role="status">{volumeStatus}{volumeTooltip&&<p className="font-mono">{volumeTooltip.active?'Provisional · ':''}Force {volumeTooltip.point.force?.toFixed(1)??'—'} · Ticks {volumeTooltip.point.tickCount??'—'} · Rel {volumeTooltip.point.relativeVolume===null?'—':(volumeTooltip.point.relativeVolume*100).toFixed(0)+'%'} · VW {volumeTooltip.point.value?.toFixed(1)??'—'}</p>}</div>}
+    {timeframe==='M3'&&<div className="pointer-events-none absolute left-1 top-1 z-10 max-w-[80%] rounded bg-card/90 px-1 text-[10px] text-muted-foreground" role="status">{volumeStatus}{volumeTooltip&&<p className="font-mono">{volumeTooltip.active?'Provisional · ':''}Force {volumeTooltip.point.force?.toFixed(1)??'—'} · Ticks {volumeTooltip.point.tickCount??'—'} · Rel {volumeTooltip.point.relativeVolume===null?'—':(volumeTooltip.point.relativeVolume*100).toFixed(0)+'%'} · VW {volumeTooltip.point.value?.toFixed(1)??'—'}</p>}</div>}
     {!armedLevel&&!historyPicking&&setups?.length&&hypothesis.entryPrice!==null&&onReview?<TradeOptionOverlay setups={setups} entry={hypothesis.entryPrice} coordinates={coordinates} onReview={onReview}/>:null}
     {armedLevel==='entryPrice'&&draftPrice!==undefined&&handleY!==null&&<button type="button" aria-label={timeframe+' drag entry price'} title="Drag entry price"
       className="absolute left-1 right-16 z-10 h-8 -translate-y-1/2 touch-none cursor-ns-resize bg-transparent focus-visible:outline-2 focus-visible:outline-ring"
