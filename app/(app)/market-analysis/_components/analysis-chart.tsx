@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback,useEffect, useMemo, useRef, useState } from 'react'
-import { CandlestickSeries, HistogramSeries, createChart, ColorType, type UTCTimestamp, type ISeriesApi, type IPriceLine, type MouseEventParams } from 'lightweight-charts'
+import { CandlestickSeries, HistogramSeries, createChart, ColorType, type UTCTimestamp, type IChartApi, type ISeriesApi, type IPriceLine, type MouseEventParams } from 'lightweight-charts'
 import {mountVolumeForce} from './volume-force-runtime'
 import type {VolumeForcePoint} from '@/lib/market-analysis/volume-weighted-force'
 import {TradeOptionOverlay,type OverlayCoordinates} from './trade-option-overlay'
@@ -16,21 +16,26 @@ import { normalizePrice } from '@/lib/trade-evaluation/hypothesis'
 
 import {analyzeClusters,analyzeTrend, type AnalysisView, type PovConfig} from '@/lib/market-analysis/pov'
 import {PovOverlay} from './pov-overlay'
+import {defaultChartLayout} from '../../trading-dashboard/_lib/chart/chart-default-layout'
 export type {AnalysisView} from '@/lib/market-analysis/pov'
 const priceFormat = { type: 'price' as const, precision: 5, minMove: 0.00001 }
 
-export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, onPick, assessment, showReferences, draftPrice, registerMidpoint, historyPicking=false, onHistoryPick, config,setups,onReview,liveVolume=false }: {
+export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, onPick, assessment, showReferences, draftPrice, registerMidpoint, historyPicking=false, onHistoryPick, config,setups,onReview,liveVolume=false, resetLayoutEpoch=0 }: {
   data: WorkspaceAnalysis; timeframe: Timeframe; view: AnalysisView
   hypothesis: TradeHypothesis; armedLevel: TradeLevel | null
   assessment?: StrategyAssessment; showReferences: boolean; draftPrice?: number
   config:PovConfig
   liveVolume?:boolean
+  resetLayoutEpoch?:number
   setups?:readonly PlottedSetup[];onReview?:(id:string)=>void
   historyPicking?:boolean; onHistoryPick?:(closeTime:string)=>void
   registerMidpoint: (timeframe:Timeframe, reader:(()=>number|null)|null)=>void
   onPick: (level: TradeLevel, price: number, timeframe: Timeframe) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const chartRef=useRef<IChartApi|null>(null)
+  const appliedResetEpoch=useRef(0)
+  const pendingLayout=useRef(true)
   const povRef=useRef<PovOverlay|null>(null)
   const histogramRef=useRef<ISeriesApi<'Histogram'>|null>(null)
   const bars=data.snapshot.bars[timeframe]
@@ -39,6 +44,15 @@ export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, o
   const [volumeStatus,setVolumeStatus]=useState('')
   const [volumeTooltip,setVolumeTooltip]=useState<{point:VolumeForcePoint;active:boolean}|null>(null)
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const resetViewport=useCallback(()=>{
+    const chart=chartRef.current,candle=candleRef.current,node=host.current
+    if(!chart||!candle||!node||!node.clientWidth||!node.clientHeight||!bars.length)return false
+    const layout=defaultChartLayout(bars.length)
+    candle.priceScale().applyOptions({autoScale:true,scaleMargins:layout.scaleMargins})
+    chart.timeScale().setVisibleLogicalRange(layout.logicalRange)
+    pendingLayout.current=false
+    return true
+  },[bars.length])
   const lines = useRef<IPriceLine[]>([])
   const coordinateReader=useRef<(()=>OverlayCoordinates|null)|null>(null)
   const coordinates=useCallback(()=>coordinateReader.current?.()??null,[])
@@ -63,6 +77,8 @@ export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, o
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       timeScale: { timeVisible: true, secondsVisible: false },
     })
+    chartRef.current=chart
+    pendingLayout.current=true
     const times = bars.map(b => Date.parse(b.closeTime) / 1000 as UTCTimestamp)
     const candle = chart.addSeries(CandlestickSeries, {
       upColor: color('--success'), downColor: color('--destructive'), borderVisible: false,
@@ -99,7 +115,7 @@ export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, o
       volumeRuntime=mountVolumeForce({series:histogram,bars:data.volumeBars?.length?data.volumeBars:data.snapshot.bars.M3,live:liveVolume,asOf:volumeAsOf,bull:color('--success'),bear:color('--destructive'),onStatus:setVolumeStatus,onPoints:(points,asOf)=>{volumePoints=points;volumeAsOf=asOf}})
       chart.subscribeCrosshairMove(crosshair)
     }
-    chart.timeScale().fitContent()
+    resetViewport()
     registerMidpoint(timeframe,()=>visibleEntryMidpoint(bars,chart.timeScale().getVisibleLogicalRange(),data.snapshot.pointSize))
     // Price-scale coordinates can change during pan, zoom, resize or autoscale.
     // Track only while a draft exists; React ignores unchanged coordinates.
@@ -112,10 +128,20 @@ export function AnalysisChart({ data, timeframe, view, hypothesis, armedLevel, o
       frame=requestAnimationFrame(syncHandle)
     }
     frame=requestAnimationFrame(syncHandle)
-    const observer = new ResizeObserver(() => chart.resize(node.clientWidth, node.clientHeight))
+    const observer = new ResizeObserver(() => {
+      if(!node.clientWidth||!node.clientHeight)return
+      chart.resize(node.clientWidth, node.clientHeight)
+      if(pendingLayout.current)resetViewport()
+    })
     observer.observe(node)
-    return () => { volumeRuntime?.stop();chart.unsubscribeCrosshairMove(crosshair);cancelAnimationFrame(frame); registerMidpoint(timeframe,null); drag.current=null; observer.disconnect(); chart.unsubscribeClick(click); coordinateReader.current=null; candleRef.current = null; lines.current = []; povRef.current=null;histogramRef.current=null; chart.remove() }
-  }, [data,timeframe,liveVolume,registerMidpoint])
+    return () => { volumeRuntime?.stop();chart.unsubscribeCrosshairMove(crosshair);cancelAnimationFrame(frame); registerMidpoint(timeframe,null); drag.current=null; observer.disconnect(); chart.unsubscribeClick(click); coordinateReader.current=null; candleRef.current = null; lines.current = []; povRef.current=null;histogramRef.current=null;chartRef.current=null; chart.remove() }
+  }, [data,timeframe,liveVolume,registerMidpoint,resetViewport])
+  useEffect(()=>{
+    if(resetLayoutEpoch<=appliedResetEpoch.current)return
+    appliedResetEpoch.current=resetLayoutEpoch
+    pendingLayout.current=true
+    resetViewport()
+  },[resetLayoutEpoch,resetViewport])
   useEffect(()=>{povRef.current?.setData(bars,clusters,trend,config.trend.opacity)
     if(timeframe==='M15'){histogramRef.current?.setData(bars.map((b,i)=>({time:Date.parse(b.closeTime)/1000 as UTCTimestamp,value:clusters.scores[i],color:b.close>=b.open?'#26a69a':'#ef5350'})))}
   },[data,timeframe,liveVolume,bars,clusters,trend,config.trend.opacity])
