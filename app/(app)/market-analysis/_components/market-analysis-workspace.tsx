@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo,useRef, useState,type SetStateAction } from 'react'
-import { Play, X, AlertTriangle, ChartNoAxesCombined, Crosshair, Maximize2, Minimize2, History, CalendarClock } from 'lucide-react'
+import { Play, X, AlertTriangle, ChartNoAxesCombined, Crosshair, Maximize2, Minimize2, History, CalendarClock, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -58,6 +58,7 @@ export function MarketAnalysisWorkspace(){
   const [settings,setSettings]=useState<Timeframe|null>(null)
   const [reviewSetup,setReviewSetup]=useState<string|null>(null)
   const [pending,setPending]=useState(!data)
+  const [resetLayoutEpoch,setResetLayoutEpoch]=useState(0)
   const [directionDraft,setDirectionDraft]=useState<TradeHypothesis['direction']|null>(null)
   const [historyPicking,setHistoryPicking]=useState(false)
   const [historyInput,setHistoryInput]=useState('')
@@ -169,6 +170,7 @@ export function MarketAnalysisWorkspace(){
     <header className="flex shrink-0 items-center justify-between gap-1 border-b bg-card px-2 py-1">
       <h1 className="truncate text-sm font-semibold">EURUSD · Analysis</h1>
       <div className="flex shrink-0 gap-1">
+        <Button className="h-9" size="sm" variant="outline" disabled={!data||pending} aria-label="Reset layout" title="Reset both chart viewports" onClick={()=>setResetLayoutEpoch(epoch=>epoch+1)}><RotateCcw/><span className="hidden sm:inline">Reset layout</span></Button>
         {pending?<Button className="h-9" size="sm" variant="outline" onClick={cancel}><X/>Cancel</Button>:<Button className="h-9" size="sm" onClick={()=>void run(historicalAsOf)} disabled={!!options} title={options?'Change history point to replace the frozen snapshot':'Scan market data'}><Play/>{data?'Refresh':'Scan'}</Button>}
       </div>
     </header>
@@ -200,7 +202,7 @@ export function MarketAnalysisWorkspace(){
             <Button variant={settings===tf?'secondary':'ghost'} size="sm" className="h-7" onClick={()=>setSettings(old=>old===tf?null:tf)}>PoV settings</Button>
             <Button variant="ghost" size="icon-sm" className="size-8" aria-label={(expanded===tf?'Restore both charts':'Expand '+tf)} onClick={()=>setExpanded(expanded===tf?null:tf)}>{expanded===tf?<Minimize2/>:<Maximize2/>}</Button>
           </div>
-          <AnalysisChart data={data} liveVolume={historicalAsOf===null&&!pending} timeframe={tf} setups={overlays[tf]} onReview={reviewFromChart} view={view} config={pov[tf]} assessment={review?.assessments.find(a=>a.timeframe===tf)} registerMidpoint={registerMidpoint} historyPicking={historyPicking&&tf==='M15'&&!pending} onHistoryPick={chooseHistory} showReferences={showReferences&&!draft&&manual===null} hypothesis={hypothesis} armedLevel={armed&&!pending?'entryPrice':null} draftPrice={draft?.price} onPick={(level,price,timeframe)=>{if(level==='entryPrice')stage(price,timeframe)}}/>
+          <AnalysisChart resetLayoutEpoch={resetLayoutEpoch} data={data} liveVolume={historicalAsOf===null&&!pending} timeframe={tf} setups={overlays[tf]} onReview={reviewFromChart} view={view} config={pov[tf]} assessment={review?.assessments.find(a=>a.timeframe===tf)} registerMidpoint={registerMidpoint} historyPicking={historyPicking&&tf==='M15'&&!pending} onHistoryPick={chooseHistory} showReferences={showReferences&&!draft&&manual===null} hypothesis={hypothesis} armedLevel={armed&&!pending?'entryPrice':null} draftPrice={draft?.price} onPick={(level,price,timeframe)=>{if(level==='entryPrice')stage(price,timeframe)}}/>
         </section>)}
       </div>
       <Dialog open={settings!==null} onOpenChange={open=>{if(!open)setSettings(null)}}>
