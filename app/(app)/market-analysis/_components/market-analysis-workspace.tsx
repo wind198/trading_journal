@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo,useRef, useState,type SetStateAction } from 'react'
-import { Play, X, AlertTriangle, ChartNoAxesCombined, Crosshair, Maximize2, Minimize2, History, CalendarClock } from 'lucide-react'
+import { Play, X, AlertTriangle, ChartNoAxesCombined, Crosshair, Maximize2, Minimize2, History, CalendarClock, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -16,11 +16,11 @@ import type { SearchMessage,SearchRequest } from '@/lib/trade-evaluation/search.
 import {plottedSetups} from '@/lib/trade-evaluation/overlay-layout'
 import { TradeOptionsPanel } from './trade-options-panel'
 import { TradeReviewPanel } from './trade-review-panel'
-import type { ScaleId } from '@/lib/market-analysis/scales'
+import {defaultPov,type PovConfig} from '@/lib/market-analysis/pov'
 import {useAnalysisSession,type AnalysisSession} from '../../_components/providers/analysis-session-provider'
 import { AnalysisChart, type AnalysisView } from './analysis-chart'
 
-const views: {id:AnalysisView;label:string}[]=[{id:'price',label:'Price'},{id:'overview',label:'Overview'},{id:'trend',label:'Trend'},{id:'range',label:'Range'},{id:'transition',label:'Transition'},{id:'momentum',label:'Momentum'}]
+const views: {id:AnalysisView;label:string}[]=[{id:'trend',label:'Trend integrity'},{id:'cluster',label:'Force clusters'}]
 const format = (value: number | null) => value === null ? 'Unavailable' : Number(value.toPrecision(7)).toString()
 function EvidenceInspector({ result }: { result: AnalysisResult }) {
   return <details className="border-b last:border-b-0">
@@ -46,18 +46,19 @@ function EvidenceInspector({ result }: { result: AnalysisResult }) {
 
 export function MarketAnalysisWorkspace(){
   const {session,setSession}=useAnalysisSession()
-  const {data,hypothesis,submitted,previewReview,historicalAsOf,profiles,view,showReferences,showPassed,showFailed,expanded}=session
+  const {data,hypothesis,submitted,previewReview,historicalAsOf,pov,view,showReferences,showPassed,showFailed,expanded}=session
   const setField=useCallback(<K extends keyof AnalysisSession>(key:K,value:SetStateAction<AnalysisSession[K]>)=>{
     setSession(old=>({...old,[key]:typeof value==='function'?(value as (previous:AnalysisSession[K])=>AnalysisSession[K])(old[key]):value}))
   },[setSession])
-  const setProfiles=(v:SetStateAction<AnalysisSession['profiles']>)=>setField('profiles',v)
   const setView=(v:AnalysisView)=>setField('view',v)
   const setShowReferences=(v:SetStateAction<boolean>)=>setField('showReferences',v)
   const setShowPassed=(v:SetStateAction<boolean>)=>setField('showPassed',v)
   const setShowFailed=(v:SetStateAction<boolean>)=>setField('showFailed',v)
   const setExpanded=(v:Timeframe|null)=>setField('expanded',v)
+  const [settings,setSettings]=useState<Timeframe|null>(null)
   const [reviewSetup,setReviewSetup]=useState<string|null>(null)
   const [pending,setPending]=useState(!data)
+  const [resetLayoutEpoch,setResetLayoutEpoch]=useState(0)
   const [directionDraft,setDirectionDraft]=useState<TradeHypothesis['direction']|null>(null)
   const [historyPicking,setHistoryPicking]=useState(false)
   const [historyInput,setHistoryInput]=useState('')
@@ -169,6 +170,7 @@ export function MarketAnalysisWorkspace(){
     <header className="flex shrink-0 items-center justify-between gap-1 border-b bg-card px-2 py-1">
       <h1 className="truncate text-sm font-semibold">EURUSD · Analysis</h1>
       <div className="flex shrink-0 gap-1">
+        <Button className="h-9" size="sm" variant="outline" disabled={!data||pending} aria-label="Reset layout" title="Reset both chart viewports" onClick={()=>setResetLayoutEpoch(epoch=>epoch+1)}><RotateCcw/><span className="hidden sm:inline">Reset layout</span></Button>
         {pending?<Button className="h-9" size="sm" variant="outline" onClick={cancel}><X/>Cancel</Button>:<Button className="h-9" size="sm" onClick={()=>void run(historicalAsOf)} disabled={!!options} title={options?'Change history point to replace the frozen snapshot':'Scan market data'}><Play/>{data?'Refresh':'Scan'}</Button>}
       </div>
     </header>
@@ -196,16 +198,20 @@ export function MarketAnalysisWorkspace(){
       <div className={'grid min-h-0 min-w-0 flex-1 gap-px bg-border '+(expanded?'grid-cols-1 grid-rows-1':'grid-cols-1 grid-rows-2 landscape:grid-cols-2 landscape:grid-rows-1 md:grid-cols-2 md:grid-rows-1')}>
         {(['M15','M3'] as const).map(tf=><section key={tf} className={'min-h-0 min-w-0 flex-col bg-card '+(expanded&&expanded!==tf?'hidden':'flex')}>
           <div className="flex h-8 shrink-0 items-center gap-1 border-b px-2 text-xs">
-            <span className="min-w-0 flex-1 truncate font-medium" title={data.report.classifications[tf].reason}>{tf} · {data.snapshot.bars[tf].length?data.report.regimes[tf]:'No data'}{data.report.classifications[tf].dataQuality!=='usable'&&data.snapshot.bars[tf].length?' · '+data.report.classifications[tf].dataQuality.replaceAll('_',' '):''}</span>
-            <select aria-label={tf+' indicator scale'} className="h-7 max-w-24 rounded border bg-card px-1 text-xs" value={profiles[tf]} onChange={e=>setProfiles(old=>({...old,[tf]:e.target.value as ScaleId}))}>
-              <option value="baseline">1× Base</option><option value="extended">2× Ext</option><option value="structural">4× Struct</option>
-            </select>
+            <span className="min-w-0 flex-1 truncate font-medium" title="Completed candle snapshot">{tf} · {data.snapshot.bars[tf].length?view==='trend'?'Trend integrity':'Force clusters':'No data'}</span>
+            <Button variant={settings===tf?'secondary':'ghost'} size="sm" className="h-7" onClick={()=>setSettings(old=>old===tf?null:tf)}>PoV settings</Button>
             <Button variant="ghost" size="icon-sm" className="size-8" aria-label={(expanded===tf?'Restore both charts':'Expand '+tf)} onClick={()=>setExpanded(expanded===tf?null:tf)}>{expanded===tf?<Minimize2/>:<Maximize2/>}</Button>
           </div>
-          <div className="flex shrink-0 gap-2 overflow-x-auto whitespace-nowrap px-2 py-0.5 text-[10px] text-muted-foreground" aria-label={tf+' regime by scale'}>{(['baseline','extended','structural'] as const).map(id=>{const q=id==='baseline'?data.report.classifications[tf]:data.report.scales[tf][id].classification;const quality=id==='baseline'?data.report.classifications[tf].dataQuality:data.report.scales[tf][id].quality;return <span key={id} className={profiles[tf]===id?'font-semibold text-foreground':''}>{id==='baseline'?'1×':id==='extended'?'2×':'4×'} {quality==='usable'?q.regime:quality.replaceAll('_',' ')}</span>})}</div>
-          <AnalysisChart data={data} liveVolume={historicalAsOf===null&&!pending} timeframe={tf} setups={overlays[tf]} onReview={reviewFromChart} view={view} profile={profiles[tf]} assessment={review?.assessments.find(a=>a.timeframe===tf)} registerMidpoint={registerMidpoint} historyPicking={historyPicking&&tf==='M15'&&!pending} onHistoryPick={chooseHistory} showReferences={showReferences&&!draft&&manual===null} hypothesis={hypothesis} armedLevel={armed&&!pending?'entryPrice':null} draftPrice={draft?.price} onPick={(level,price,timeframe)=>{if(level==='entryPrice')stage(price,timeframe)}}/>
+          <AnalysisChart resetLayoutEpoch={resetLayoutEpoch} data={data} liveVolume={historicalAsOf===null&&!pending} timeframe={tf} setups={overlays[tf]} onReview={reviewFromChart} view={view} config={pov[tf]} assessment={review?.assessments.find(a=>a.timeframe===tf)} registerMidpoint={registerMidpoint} historyPicking={historyPicking&&tf==='M15'&&!pending} onHistoryPick={chooseHistory} showReferences={showReferences&&!draft&&manual===null} hypothesis={hypothesis} armedLevel={armed&&!pending?'entryPrice':null} draftPrice={draft?.price} onPick={(level,price,timeframe)=>{if(level==='entryPrice')stage(price,timeframe)}}/>
         </section>)}
       </div>
+      <Dialog open={settings!==null} onOpenChange={open=>{if(!open)setSettings(null)}}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogTitle>{settings} · {view==='trend'?'Trend integrity':'Force clusters'}</DialogTitle>
+          <DialogDescription>Display-only parameters. Changes affect this timeframe and PoV only.</DialogDescription>
+          {settings&&<PovSettings config={pov[settings]} view={view} onChange={config=>setField('pov',old=>({...old,[settings]:config}))}/>}
+        </DialogContent>
+      </Dialog>
       <footer className="shrink-0 border-t bg-card px-2 pt-1 pb-[max(4px,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-1">
           <div className="min-w-0 flex-1">
@@ -257,4 +263,15 @@ export function MarketAnalysisWorkspace(){
       </Dialog>
     </>}
   </div>
+}
+
+const bounds:Record<string,[number,number,number]>={
+ lookback:[2,500,1],percentile:[1,99,1],min_force_score:[0,100,1],bodyMultiplier:[.1,10,.1],scoreRetention:[0,1.5,.05],bodyRetention:[0,1.5,.05],progress:[0,2,.05],initialWindow:[1,50,1],minWindow:[1,10,1],windowHalfLife:[1,100,1],maxAge:[2,100,1],pullback:[0,2,.05],minPullback:[0,2,.05],pullbackHalfLife:[1,100,1],
+ baseline:[2,500,1],window:[2,500,1],efficiency:[0,1,.01],displacement:[0,10,.1],minPhase:[1,100,1],rangeWindow:[2,500,1],kijunLength:[1,500,1],fastLength:[1,500,1],crossGraceBars:[0,100,1],opacity:[0,1,.01]
+}
+function PovSettings({config,view,onChange}:{config:PovConfig;view:AnalysisView;onChange:(config:PovConfig)=>void}){
+ return <div className="space-y-3">
+ {Object.entries(config[view]).map(([key,value])=>{const [min,max,step]=bounds[key];return <label key={key} className="grid grid-cols-[1fr_6rem] items-center gap-2 text-xs"><span>{key}</span><Input type="number" min={min} max={max} step={step} value={value} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n)&&n>=min&&n<=max)onChange({...config,[view]:{...config[view],[key]:step===1?Math.round(n):n}})}}/><input className="col-span-2 w-full" type="range" aria-label={key} min={min} max={max} step={step} value={value} onChange={e=>onChange({...config,[view]:{...config[view],[key]:Number(e.target.value)}})}/></label>})}
+ <Button variant="outline" onClick={()=>onChange({...config,[view]:defaultPov()[view]})}>Reset this PoV</Button>
+ </div>
 }
