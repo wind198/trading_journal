@@ -32,7 +32,7 @@ test('PoV configurations do not share mutable defaults',()=>{
 })
 test('chart initialization and trade line effects do not depend on selected PoV',()=>{
  const source=readFileSync('app/(app)/market-analysis/_components/analysis-chart.tsx','utf8')
- assert.match(source,/chart\.remove\(\) \}\s*\n\s*\}, \[data,timeframe,liveVolume,registerMidpoint\]\)/)
+ assert.match(source,/chart\.remove\(\) \}\s*\n\s*\}, \[data,timeframe,liveVolume,registerMidpoint,resetViewport\]\)/)
  assert.match(source,/povRef\.current\?\.setVisible\(view\)/)
  assert.match(source,/chart\.subscribeClick\(click\)/)
  assert.match(source,/setPointerCapture\(e\.pointerId\)/)
