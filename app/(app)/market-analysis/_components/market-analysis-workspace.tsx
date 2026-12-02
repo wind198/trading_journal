@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo,useRef, useState,type SetStateAction } from 'react'
-import { Play, X, AlertTriangle, ChartNoAxesCombined, Crosshair, Maximize2, Minimize2, History, CalendarClock, RotateCcw } from 'lucide-react'
+import { Play, X, AlertTriangle, ChartNoAxesCombined, Crosshair, Maximize2, Minimize2, History, CalendarClock, RotateCcw, Settings2, SlidersHorizontal, ClipboardList, ListChecks, Trash2, ArrowUp, ArrowDown, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { AppMenu } from '../../_components/app-shell/app-menu'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import type { WorkspaceAnalysis } from '@/lib/market-analysis/workspace'
@@ -166,15 +168,31 @@ export function MarketAnalysisWorkspace(){
   }
   function openSheet(which:'review'|'evidence'){cancelPick();returnFocus.current=which;setSheet(which)}
   const ready=!!data&&!!hypothesis
-  return <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-    <header className="flex shrink-0 items-center justify-between gap-1 border-b bg-card px-2 py-1">
-      <h1 className="truncate text-sm font-semibold">EURUSD · Analysis</h1>
-      <div className="flex shrink-0 gap-1">
-        <Button className="h-9" size="sm" variant="outline" disabled={!data||pending} aria-label="Reset layout" title="Reset both chart viewports" onClick={()=>setResetLayoutEpoch(epoch=>epoch+1)}><RotateCcw/><span className="hidden sm:inline">Reset layout</span></Button>
-        {pending?<Button className="h-9" size="sm" variant="outline" onClick={cancel}><X/>Cancel</Button>:<Button className="h-9" size="sm" onClick={()=>void run(historicalAsOf)} disabled={!!options} title={options?'Change history point to replace the frozen snapshot':'Scan market data'}><Play/>{data?'Refresh':'Scan'}</Button>}
+  return <div className="analysis-workspace flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+    <header className="analysis-toolbar flex shrink-0 items-center justify-between gap-1 border-b bg-card px-2 py-1">
+      <div className="analysis-mobile-menu hidden shrink-0"><AppMenu /></div>
+      <h1 className="min-w-0 flex-1 truncate text-xs font-semibold sm:text-sm"><span className="analysis-desktop-label">EURUSD · </span>Analysis</h1>
+      <div className="flex shrink-0 items-center gap-1">
+        <div className="analysis-mobile-menu hidden items-center gap-1">
+          <Button size="icon-sm" variant={historyOpen?'secondary':'ghost'} disabled={pending} aria-label="Choose historical scan time" title="History" onClick={openHistory}><CalendarClock/></Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button size="icon-sm" variant="ghost" aria-label="Analysis display and history options" title="Analysis options"><SlidersHorizontal/></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-h-[70dvh] overflow-y-auto">
+              <DropdownMenuLabel>History</DropdownMenuLabel>
+              {data&&<DropdownMenuCheckboxItem checked={historyPicking} disabled={pending||!data.snapshot.bars.M15.length} onCheckedChange={checked=>{cancelPick();setHistoryOpen(false);setHistoryPicking(checked);if(checked&&expanded==='M3')setExpanded(null)}}>Pick M15 candle</DropdownMenuCheckboxItem>}
+              {historicalAsOf&&<DropdownMenuItem disabled={pending} onSelect={()=>void run()}>Latest snapshot</DropdownMenuItem>}
+              <DropdownMenuSeparator/><DropdownMenuLabel>Display</DropdownMenuLabel>
+              <DropdownMenuCheckboxItem checked={showReferences} onCheckedChange={setShowReferences}>Reference levels</DropdownMenuCheckboxItem>
+              {options&&<><DropdownMenuCheckboxItem checked={showPassed} onCheckedChange={setShowPassed}>Passed ({options.options.length})</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem checked={showFailed} onCheckedChange={setShowFailed}>Failed ({options.failedOptions.length})</DropdownMenuCheckboxItem></>}
+              <DropdownMenuRadioGroup value={view} onValueChange={v=>setView(v as AnalysisView)}>{views.map(v=><DropdownMenuRadioItem key={v.id} value={v.id}>{v.label}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <Button className="h-9" size="sm" variant="outline" disabled={!data||pending} aria-label="Reset layout" title="Reset both chart viewports" onClick={()=>setResetLayoutEpoch(epoch=>epoch+1)}><RotateCcw/><span className="analysis-desktop-label hidden sm:inline">Reset layout</span></Button>
+        {pending?<Button className="h-9" size="sm" variant="outline" aria-label="Cancel scan" title="Cancel scan" onClick={cancel}><X/><span className="analysis-desktop-label">Cancel</span></Button>:<Button className="h-9" size="sm" onClick={()=>void run(historicalAsOf)} disabled={!!options} aria-label={data?'Refresh scan':'Scan market data'} title={options?'Change history point to replace the frozen snapshot':'Scan market data'}><Play/><span className="analysis-desktop-label">{data?'Refresh':'Scan'}</span></Button>}
       </div>
     </header>
-    <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b bg-card px-2 py-1" role="group" aria-label="Chart indicators">
+    <div className="analysis-desktop-tools flex shrink-0 items-center gap-1 overflow-x-auto border-b bg-card px-2 py-1" role="group" aria-label="Chart indicators">
       <Button className="h-9" size="sm" variant={historyOpen?'secondary':'outline'} disabled={pending} aria-label="Choose historical scan time" onClick={openHistory}><CalendarClock/>History</Button>
       {data&&<Button className="h-9" size="sm" variant={historyPicking?'secondary':'ghost'} aria-pressed={historyPicking} disabled={pending||!data.snapshot.bars.M15.length} onClick={()=>{cancelPick();setHistoryOpen(false);setHistoryPicking(v=>!v);if(expanded==='M3')setExpanded(null)}}><History/>Pick M15</Button>}
       {historicalAsOf&&<Button className="h-9" size="sm" variant="outline" disabled={pending} onClick={()=>void run()}>Latest</Button>}
@@ -189,7 +207,7 @@ export function MarketAnalysisWorkspace(){
       <Button size="sm" className="h-9" variant="ghost" type="button" onClick={()=>setHistoryOpen(false)}>Cancel</Button>
     </form>}
     {historyPicking&&<div className="flex shrink-0 items-center justify-between gap-1 border-b px-2 text-xs"><span>Tap an M15 candle to scan at its close.</span><Button size="sm" variant="ghost" onClick={()=>setHistoryPicking(false)}>Cancel</Button></div>}
-    <div aria-live="polite" className="shrink-0 truncate border-b px-2 py-1 text-[11px] text-muted-foreground" title={data?.snapshot.asOf}>
+    <div aria-live="polite" className="analysis-snapshot shrink-0 truncate border-b px-2 py-1 text-[11px] text-muted-foreground" title={data?.snapshot.asOf}>
       {pending?'Scanning…'+(data?' previous snapshot shown':''):data?(historicalAsOf?'Historical · ':'Frozen snapshot · ')+data.snapshot.asOf.replace('T',' ').slice(0,19)+' UTC':'No snapshot. Retry scan.'}
     </div>
     {error&&<div role="alert" className="flex shrink-0 gap-1 border-b p-2 text-xs text-destructive"><AlertTriangle className="size-4 shrink-0"/>{error}{data?' Previous snapshot retained.':''}</div>}
@@ -197,12 +215,12 @@ export function MarketAnalysisWorkspace(){
     {data&&hypothesis&&<>
       <div className={'grid min-h-0 min-w-0 flex-1 gap-px bg-border '+(expanded?'grid-cols-1 grid-rows-1':'grid-cols-1 grid-rows-2 landscape:grid-cols-2 landscape:grid-rows-1 md:grid-cols-2 md:grid-rows-1')}>
         {(['M15','M3'] as const).map(tf=><section key={tf} className={'min-h-0 min-w-0 flex-col bg-card '+(expanded&&expanded!==tf?'hidden':'flex')}>
-          <div className="flex h-8 shrink-0 items-center gap-1 border-b px-2 text-xs">
+          <div className="analysis-pane-toolbar flex h-8 shrink-0 items-center gap-1 border-b px-2 text-xs">
             <span className="min-w-0 flex-1 truncate font-medium" title="Completed candle snapshot">{tf} · {data.snapshot.bars[tf].length?view==='trend'?'Trend integrity':'Force clusters':'No data'}</span>
-            <Button variant={settings===tf?'secondary':'ghost'} size="sm" className="h-7" onClick={()=>setSettings(old=>old===tf?null:tf)}>PoV settings</Button>
+            <Button variant={settings===tf?'secondary':'ghost'} size="sm" className="h-7" aria-label={tf+' PoV settings'} title="PoV settings" onClick={()=>setSettings(old=>old===tf?null:tf)}><Settings2/><span className="analysis-desktop-label">PoV settings</span></Button>
             <Button variant="ghost" size="icon-sm" className="size-8" aria-label={(expanded===tf?'Restore both charts':'Expand '+tf)} onClick={()=>setExpanded(expanded===tf?null:tf)}>{expanded===tf?<Minimize2/>:<Maximize2/>}</Button>
           </div>
-          <AnalysisChart resetLayoutEpoch={resetLayoutEpoch} data={data} liveVolume={historicalAsOf===null&&!pending} timeframe={tf} setups={overlays[tf]} onReview={reviewFromChart} view={view} config={pov[tf]} assessment={review?.assessments.find(a=>a.timeframe===tf)} registerMidpoint={registerMidpoint} historyPicking={historyPicking&&tf==='M15'&&!pending} onHistoryPick={chooseHistory} showReferences={showReferences&&!draft&&manual===null} hypothesis={hypothesis} armedLevel={armed&&!pending?'entryPrice':null} draftPrice={draft?.price} onPick={(level,price,timeframe)=>{if(level==='entryPrice')stage(price,timeframe)}}/>
+          <AnalysisChart resetLayoutEpoch={resetLayoutEpoch} data={data} timeframe={tf} setups={overlays[tf]} onReview={reviewFromChart} view={view} config={pov[tf]} assessment={review?.assessments.find(a=>a.timeframe===tf)} registerMidpoint={registerMidpoint} historyPicking={historyPicking&&tf==='M15'&&!pending} onHistoryPick={chooseHistory} showReferences={showReferences&&!draft&&manual===null} hypothesis={hypothesis} armedLevel={armed&&!pending?'entryPrice':null} draftPrice={draft?.price} onPick={(level,price,timeframe)=>{if(level==='entryPrice')stage(price,timeframe)}}/>
         </section>)}
       </div>
       <Dialog open={settings!==null} onOpenChange={open=>{if(!open)setSettings(null)}}>
@@ -212,26 +230,26 @@ export function MarketAnalysisWorkspace(){
           {settings&&<PovSettings config={pov[settings]} view={view} onChange={config=>setField('pov',old=>({...old,[settings]:config}))}/>}
         </DialogContent>
       </Dialog>
-      <footer className="shrink-0 border-t bg-card px-2 pt-1 pb-[max(4px,env(safe-area-inset-bottom))]">
-        <div className="flex items-center gap-1">
+      <footer className="analysis-footer shrink-0 border-t bg-card px-2 pt-1 pb-1">
+        <div className="analysis-entry-row flex items-center gap-1">
           <div className="min-w-0 flex-1">
-            <Input aria-label="Entry price" inputMode="decimal" className="h-9 font-mono text-sm" placeholder="Entry price" aria-invalid={manualError}
+            <Input aria-label="Entry price" inputMode="decimal" className="h-9 font-mono text-base sm:text-sm" placeholder="Entry price" aria-invalid={manualError}
               value={manual??(draft?.price??hypothesis.entryPrice)?.toFixed(5)??''}
               onChange={e=>{setManual(e.target.value);setDraft(null);setManualError(false);setArmed(false)}}
               onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();submit()}}}/>
           </div>
           <Button className="h-9 px-2" variant={armed?'secondary':'outline'} aria-pressed={armed} aria-label="Pick entry on chart" disabled={pending} onClick={()=>{if(armed)cancelPick();else beginPick()}}><Crosshair/></Button>
-          {(['long','short'] as const).map(d=><Button key={d} className="h-9 px-2" size="sm" variant={(directionDraft??hypothesis.direction)===d?'default':'outline'} aria-pressed={(directionDraft??hypothesis.direction)===d} disabled={pending} onClick={()=>setDirectionDraft(d===hypothesis.direction?null:d)}>{d==='long'?'Long':'Short'}</Button>)}
+          {(['long','short'] as const).map(d=><Button key={d} className="h-9 px-2" size="sm" variant={(directionDraft??hypothesis.direction)===d?'default':'outline'} aria-label={d==='long'?'Long':'Short'} title={d==='long'?'Long':'Short'} aria-pressed={(directionDraft??hypothesis.direction)===d} disabled={pending} onClick={()=>setDirectionDraft(d===hypothesis.direction?null:d)}>{d==='long'?<ArrowUp className="analysis-mobile-menu hidden"/>:<ArrowDown className="analysis-mobile-menu hidden"/>}<span className="analysis-desktop-label">{d==='long'?'Long':'Short'}</span></Button>)}
         </div>
         {(armed||draft||manual!==null||manualError||directionDraft!==null)&&<div className="mt-1 flex items-center gap-1">
           <p className="min-w-0 flex-1 text-xs text-muted-foreground">{manualError?'Invalid price or no visible candles.':armed?'Drag the entry line or tap a new price.':'Edit entry, then submit.'}</p>
           <Button className="h-8" variant="ghost" size="sm" onClick={()=>{cancelPick();setDirectionDraft(null)}}>Cancel</Button>
         </div>}
-        <div className="mt-1 flex gap-1">
-          <Button ref={reviewButton} className="h-9 min-w-0 flex-1" disabled={pending||searching||historyPicking||(!draft&&manual===null&&hypothesis.entryPrice===null)} onClick={submit}>{searching?'Searching…':'Submit'}</Button>
-          {options&&<Button className="h-9" variant="outline" onClick={()=>openSheet('review')}>Review</Button>}
-          <Button ref={evidenceButton} className="h-9" variant="outline" disabled={pending} onClick={()=>openSheet('evidence')}>Evidence</Button>
-          <Button className="h-9" variant="ghost" size="sm" onClick={()=>{cancelPick();setDirectionDraft(null);setManual('')}}>Clear input</Button>
+        <div className="analysis-action-row mt-1 flex gap-1">
+          <Button ref={reviewButton} className="h-9 min-w-0 flex-1" disabled={pending||searching||historyPicking||(!draft&&manual===null&&hypothesis.entryPrice===null)} onClick={submit}><Check className="analysis-mobile-menu hidden"/><span>{searching?'Searching…':'Submit'}</span></Button>
+          {options&&<Button className="h-9" variant="outline" aria-label="Review" title="Review" onClick={()=>openSheet('review')}><ClipboardList className="analysis-mobile-menu hidden"/><span className="analysis-desktop-label">Review</span></Button>}
+          <Button ref={evidenceButton} className="h-9" variant="outline" disabled={pending} aria-label="Evidence" title="Evidence" onClick={()=>openSheet('evidence')}><ListChecks className="analysis-mobile-menu hidden"/><span className="analysis-desktop-label">Evidence</span></Button>
+          <Button className="h-9" variant="ghost" size="sm" aria-label="Clear input" title="Clear input" onClick={()=>{cancelPick();setDirectionDraft(null);setManual('')}}><Trash2 className="analysis-mobile-menu hidden"/><span className="analysis-desktop-label">Clear input</span></Button>
         </div>
         {hypothesis.stopLossPrice!==null&&hypothesis.takeProfitPrice!==null&&!draft&&<p className="truncate py-1 font-mono text-[11px] text-muted-foreground">Preview · SL {hypothesis.stopLossPrice.toFixed(5)} · TP {hypothesis.takeProfitPrice.toFixed(5)}</p>}
       </footer>
