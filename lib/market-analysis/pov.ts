@@ -24,11 +24,11 @@ export const clusterDefaults = {
 };
 export const trendDefaults = {
   baseline: 52,
-  window: 20,
+  window: 26,
   efficiency: 0.35,
   displacement: 2,
   minPhase: 5,
-  rangeWindow: 20,
+  rangeWindow: 26,
   kijunLength: 26,
   fastLength: 9,
   crossGraceBars: 5,
