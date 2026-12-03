@@ -1,7 +1,7 @@
-import React from 'react';
-import TweenOne from 'rc-tween-one';
-import { Menu } from 'antd';
-import { getChildrenToRender } from './utils';
+import React from "react";
+import TweenOne from "rc-tween-one";
+import { Menu } from "antd";
+import { getChildrenToRender } from "./utils";
 
 const { Item, SubMenu } = Menu;
 
@@ -32,10 +32,7 @@ class Header3 extends React.Component {
             key={item.name}
             {...itemProps}
             title={
-              <div
-                {...a}
-                className={`header3-item-block ${a.className}`.trim()}
-              >
+              <div {...a} className={`header3-item-block ${a.className}`.trim()}>
                 {a.children.map(getChildrenToRender)}
               </div>
             }
@@ -44,13 +41,9 @@ class Header3 extends React.Component {
             {subItem.map(($item, ii) => {
               const { children: childItem } = $item;
               const child = childItem.href ? (
-                <a {...childItem}>
-                  {childItem.children.map(getChildrenToRender)}
-                </a>
+                <a {...childItem}>{childItem.children.map(getChildrenToRender)}</a>
               ) : (
-                <div {...childItem}>
-                  {childItem.children.map(getChildrenToRender)}
-                </div>
+                <div {...childItem}>{childItem.children.map(getChildrenToRender)}</div>
               );
               return (
                 <Item key={$item.name || ii.toString()} {...$item}>
@@ -73,18 +66,15 @@ class Header3 extends React.Component {
     return (
       <TweenOne
         component="header"
-        animation={{ opacity: 0, type: 'from' }}
+        animation={{ opacity: 0, type: "from" }}
         {...dataSource.wrapper}
         {...props}
       >
         <div
           {...dataSource.page}
-          className={`${dataSource.page.className}${phoneOpen ? ' open' : ''}`}
+          className={`${dataSource.page.className}${phoneOpen ? " open" : ""}`}
         >
-          <TweenOne
-            animation={{ x: -30, type: 'from', ease: 'easeOutQuad' }}
-            {...dataSource.logo}
-          >
+          <TweenOne animation={{ x: -30, type: "from", ease: "easeOutQuad" }} {...dataSource.logo}>
             <img width="100%" src={dataSource.logo.children} alt="img" />
           </TweenOne>
           {isMobile && (
@@ -109,10 +99,10 @@ class Header3 extends React.Component {
                     duration: 300,
                     onComplete: (e) => {
                       if (this.state.phoneOpen) {
-                        e.target.style.height = 'auto';
+                        e.target.style.height = "auto";
                       }
                     },
-                    ease: 'easeInOutQuad',
+                    ease: "easeInOutQuad",
                   }
                 : null
             }
@@ -120,8 +110,8 @@ class Header3 extends React.Component {
             reverse={!!phoneOpen}
           >
             <Menu
-              mode={isMobile ? 'inline' : 'horizontal'}
-              defaultSelectedKeys={['sub0']}
+              mode={isMobile ? "inline" : "horizontal"}
+              defaultSelectedKeys={["sub0"]}
               theme="light"
             >
               {navChildren}

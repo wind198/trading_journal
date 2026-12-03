@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
-    agentUpgrade: 'security',
+    agentUpgrade: "security",
   },
   typescript: {
     ignoreBuildErrors: true,
@@ -9,7 +9,7 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-allowedDevOrigins:['192.168.1.*']
-}
+  allowedDevOrigins: ["192.168.1.*"],
+};
 
-export default nextConfig
+export default nextConfig;

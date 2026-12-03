@@ -12,15 +12,15 @@ The first extraction is drawing selection and edits, because the pointer-down th
 
 ## Current responsibilities in the binder
 
-| Area | Current location | Intended owner |
-| --- | --- | --- |
-| DOM and chart subscriptions | `subscribeClick`, `subscribeCrosshairMove`, pointer and double-click listeners | `PriceChartInteractionMediator` |
-| Hit testing and selected drawing | `handleChartTap`, `onChartPointerDown`, `onDoubleClick` | Selection behavior plus chart hit-test adapter |
-| Anchor, whole-shape, polyline, and extension edits | `onChartPointerDown/Move/Up/Cancel` | `DrawingEditBehavior` |
-| Fine and coarse placement | `handleChartTap`, overlay pointer handlers | Existing drawing sessions behind a placement router |
-| Pointer identity, tap threshold, capture | Both chart and overlay handlers | Pointer gesture/capture adapter |
-| Draft animation frames | `scheduleShapeDraft`, `flushDraftRaf`, `discardDraftRaf` | Preview scheduler |
-| Coordinate conversion | `clickToPoint`, `drawingPointToScreen`, `localPoint` calls | Chart coordinate adapter |
+| Area                                               | Current location                                                               | Intended owner                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------- |
+| DOM and chart subscriptions                        | `subscribeClick`, `subscribeCrosshairMove`, pointer and double-click listeners | `PriceChartInteractionMediator`                     |
+| Hit testing and selected drawing                   | `handleChartTap`, `onChartPointerDown`, `onDoubleClick`                        | Selection behavior plus chart hit-test adapter      |
+| Anchor, whole-shape, polyline, and extension edits | `onChartPointerDown/Move/Up/Cancel`                                            | `DrawingEditBehavior`                               |
+| Fine and coarse placement                          | `handleChartTap`, overlay pointer handlers                                     | Existing drawing sessions behind a placement router |
+| Pointer identity, tap threshold, capture           | Both chart and overlay handlers                                                | Pointer gesture/capture adapter                     |
+| Draft animation frames                             | `scheduleShapeDraft`, `flushDraftRaf`, `discardDraftRaf`                       | Preview scheduler                                   |
+| Coordinate conversion                              | `clickToPoint`, `drawingPointToScreen`, `localPoint` calls                     | Chart coordinate adapter                            |
 
 The `PriceChartInteractionRefs` object is also broad. Each collaborator should receive only the live inputs and callbacks it needs. React can still hold session instances, but drawing edit state must have one owner rather than being copied into refs and collaborator fields.
 

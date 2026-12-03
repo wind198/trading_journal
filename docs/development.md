@@ -22,13 +22,13 @@ Email/password on `/login` is compiled in only for `pnpm dev`.
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm dev` | Local app on port 3000 |
-| `pnpm build` / `pnpm start` | Production build and serve |
-| `pnpm exec tsc --noEmit` | Typecheck |
-| `pnpm test:ticks` | Tick fetch + candle format against the live Supabase project in `.env` |
-| `pnpm lint` | ESLint. The script is defined; ESLint is not installed in this repo yet |
+| Command                     | Purpose                                                                 |
+| --------------------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`                  | Local app on port 3000                                                  |
+| `pnpm build` / `pnpm start` | Production build and serve                                              |
+| `pnpm exec tsc --noEmit`    | Typecheck                                                               |
+| `pnpm test:ticks`           | Tick fetch + candle format against the live Supabase project in `.env`  |
+| `pnpm lint`                 | ESLint. The script is defined; ESLint is not installed in this repo yet |
 
 ## Workflow
 

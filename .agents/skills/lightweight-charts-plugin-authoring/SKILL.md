@@ -16,7 +16,7 @@ description: >-
 
 # Writing a Lightweight Charts™ plugin
 
-This skill is about *authoring* plugins. For questions about using the chart
+This skill is about _authoring_ plugins. For questions about using the chart
 itself — series, scales, markers, data, wrappers — use the sibling
 `lightweight-charts` skill; the two are designed to be installed together.
 
@@ -32,12 +32,12 @@ test -f pnpm-workspace.yaml && test -d packages/lwc-toolkit && echo upstream || 
 
 **In a plugin project or any other repository** (the common case):
 
-| Looking for | Where |
-| --- | --- |
-| the library's API | `node_modules/lightweight-charts/dist/typings.d.ts`; if it is not installed, the released typings are hosted at `https://tradingview.github.io/lightweight-charts/lightweight-charts.d.ts` |
-| the toolkit's API | `node_modules/@tradingview/lwc-toolkit/dist/<module>.d.ts` — the `.d.ts` carry the doc comments, so they read as documentation |
+| Looking for                     | Where                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the library's API               | `node_modules/lightweight-charts/dist/typings.d.ts`; if it is not installed, the released typings are hosted at `https://tradingview.github.io/lightweight-charts/lightweight-charts.d.ts`                                                                                                                                 |
+| the toolkit's API               | `node_modules/@tradingview/lwc-toolkit/dist/<module>.d.ts` — the `.d.ts` carry the doc comments, so they read as documentation                                                                                                                                                                                             |
 | a reference plugin's **source** | not in `node_modules` (packages ship `dist/` only). Fetch it from GitHub: `https://raw.githubusercontent.com/tradingview/lightweight-charts/master/packages/lwc-plugin-<name>/src/<file>`, or clone once and read locally: `git clone --depth 1 https://github.com/tradingview/lightweight-charts /tmp/lightweight-charts` |
-| the docs | every docs page is served as Markdown by appending `.md` to its URL, e.g. `https://tradingview.github.io/lightweight-charts/docs/plugins/custom_series.md`. `https://tradingview.github.io/lightweight-charts/llms.txt` lists every page; `docs_map.md` beside it lists their headings too |
+| the docs                        | every docs page is served as Markdown by appending `.md` to its URL, e.g. `https://tradingview.github.io/lightweight-charts/docs/plugins/custom_series.md`. `https://tradingview.github.io/lightweight-charts/llms.txt` lists every page; `docs_map.md` beside it lists their headings too                                 |
 
 **In the upstream checkout:** `dist/typings.d.ts` (or `src/`) for the library,
 `packages/lwc-toolkit/src/` for the toolkit, `packages/lwc-plugin-*/src/` for
@@ -64,19 +64,19 @@ fails silently at runtime.
 ## From idea to plugin type
 
 The single most consequential decision, and the one to make first. Ask what
-the idea *is* rather than how it looks:
+the idea _is_ rather than how it looks:
 
-| The idea is… | Type | Because |
-| --- | --- | --- |
-| a new way to draw a series' own data (bars, bands, stacks, candles) | **custom series** | it needs its own data, autoscale, price line, last value and time-scale integration |
-| a decoration tied to one series (label, marker, band around it, drawing tool on its data) | **series primitive** | it reads that series' coordinates and is clipped to it |
-| a decoration tied to the pane (watermark, legend, title, an overlay for every series) | **pane primitive** | it spans the pane and outlives any one series |
-| a DOM-based accessibility, tooltip or control layer | **pane primitive** with a DOM overlay | the canvas is not the right medium; append to `paneContentElement(pane)` |
+| The idea is…                                                                              | Type                                  | Because                                                                             |
+| ----------------------------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------- |
+| a new way to draw a series' own data (bars, bands, stacks, candles)                       | **custom series**                     | it needs its own data, autoscale, price line, last value and time-scale integration |
+| a decoration tied to one series (label, marker, band around it, drawing tool on its data) | **series primitive**                  | it reads that series' coordinates and is clipped to it                              |
+| a decoration tied to the pane (watermark, legend, title, an overlay for every series)     | **pane primitive**                    | it spans the pane and outlives any one series                                       |
+| a DOM-based accessibility, tooltip or control layer                                       | **pane primitive** with a DOM overlay | the canvas is not the right medium; append to `paneContentElement(pane)`            |
 
 Default to a primitive. A custom series is the heavier construct — it must
 implement `priceValueBuilder`, `isWhitespace`, `renderer` and `update`, and
 its renderer is called with the series' plot data. Only choose it when the
-idea *is* a series. A drawing tool that needs pointer handling is still a
+idea _is_ a series. A drawing tool that needs pointer handling is still a
 primitive: it draws in a primitive and reacts through `subscribeClick`,
 `subscribeCrosshairMove` and the coordinate-conversion APIs.
 
@@ -148,28 +148,32 @@ pixel ratio, the dash patterns of `LineStyle`, how conflation changes a bar's
 logical stride. Import each helper by sub-path:
 
 ```ts
-import { CustomSeriesRendererBase } from '@tradingview/lwc-toolkit/custom-series/renderer-base';
-import { visibleSegments, extendRange, barCoordinate } from '@tradingview/lwc-toolkit/custom-series/visible-bars';
-import { PluginBase } from '@tradingview/lwc-toolkit/plugin-base';
+import { CustomSeriesRendererBase } from "@tradingview/lwc-toolkit/custom-series/renderer-base";
+import {
+  visibleSegments,
+  extendRange,
+  barCoordinate,
+} from "@tradingview/lwc-toolkit/custom-series/visible-bars";
+import { PluginBase } from "@tradingview/lwc-toolkit/plugin-base";
 ```
 
 Problem → module, for the common cases. `references/toolkit.md` has the rest,
 with the shape of each API and the official plugin that uses it.
 
-| You need to… | Use |
-| --- | --- |
-| write a custom series renderer without re-doing the data / range guards | `custom-series/renderer-base` — extend `CustomSeriesRendererBase`, implement `drawImpl(scope, args)` |
-| a series or pane primitive with the chart reference and `requestUpdate()` handled | `plugin-base` (`PluginBase`) / `pane-plugin-base` (`PanePluginBase`) |
-| draw only what is on screen, and reach the pane edge with a line | `custom-series/visible-bars` — `forEachVisibleBar`, `mapVisibleBars`, `extendRange`, `barCoordinate` |
-| break a line at explicit whitespace, not at other series' timestamps | `createWhitespaceSeries` (`custom-series/options-aware-series`) + `visibleSegments` |
-| read options inside `priceValueBuilder` (autoscale that follows options) | `createOptionsAwareSeries` with the option names that affect plot values |
-| stacked values: band edges and autoscale extremes | `custom-series/stacking` — `stackLevels`, `stackedPlotValues` |
-| columns, candles or lines the same width as the built-ins, pixel-aligned | `dimensions/*` — `calculateColumnPositions`, `candlestickWidth`, `positionsLine`, `positionsBox` |
-| rounded rectangles with an inset border | `canvas/round-rect` |
-| polylines, step lines, the area between two lines, a line whose colour changes | `custom-series/line-paths` |
-| a label on the price or time axis | `axis-label-view` (`AxisLabelView`) |
-| a DOM overlay inside the pane | `dom/pane-element` (`paneContentElement`) |
-| a small event, or a `Time` as a timestamp or display string | `delegate`, `time` |
+| You need to…                                                                      | Use                                                                                                  |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| write a custom series renderer without re-doing the data / range guards           | `custom-series/renderer-base` — extend `CustomSeriesRendererBase`, implement `drawImpl(scope, args)` |
+| a series or pane primitive with the chart reference and `requestUpdate()` handled | `plugin-base` (`PluginBase`) / `pane-plugin-base` (`PanePluginBase`)                                 |
+| draw only what is on screen, and reach the pane edge with a line                  | `custom-series/visible-bars` — `forEachVisibleBar`, `mapVisibleBars`, `extendRange`, `barCoordinate` |
+| break a line at explicit whitespace, not at other series' timestamps              | `createWhitespaceSeries` (`custom-series/options-aware-series`) + `visibleSegments`                  |
+| read options inside `priceValueBuilder` (autoscale that follows options)          | `createOptionsAwareSeries` with the option names that affect plot values                             |
+| stacked values: band edges and autoscale extremes                                 | `custom-series/stacking` — `stackLevels`, `stackedPlotValues`                                        |
+| columns, candles or lines the same width as the built-ins, pixel-aligned          | `dimensions/*` — `calculateColumnPositions`, `candlestickWidth`, `positionsLine`, `positionsBox`     |
+| rounded rectangles with an inset border                                           | `canvas/round-rect`                                                                                  |
+| polylines, step lines, the area between two lines, a line whose colour changes    | `custom-series/line-paths`                                                                           |
+| a label on the price or time axis                                                 | `axis-label-view` (`AxisLabelView`)                                                                  |
+| a DOM overlay inside the pane                                                     | `dom/pane-element` (`paneContentElement`)                                                            |
+| a small event, or a `Time` as a timestamp or display string                       | `delegate`, `time`                                                                                   |
 
 When the scaffold's template already imports a toolkit helper, keep it; the
 template is the smallest correct plugin of its type.
@@ -178,24 +182,24 @@ template is the smallest correct plugin of its type.
 
 The ten official packages are the canonical examples: maintained, tested,
 published, and built exactly the way this skill describes. Read the one
-nearest your idea *before* designing — most questions ("how do I get the
+nearest your idea _before_ designing — most questions ("how do I get the
 hovered item?", "how do I autoscale a stack?") are answered by a file in
 one of them. Upstream they are `packages/lwc-plugin-*/src/`. From any other
 repository the published `@tradingview/lwc-plugin-*` package gives you the
 README and the `dist/*.d.ts`, but not the source — fetch that from GitHub
 (raw URL or a shallow clone, see above); each plugin is a handful of files.
 
-| Building… | Read |
-| --- | --- |
-| any custom series | `stacked-bars-series` (the simplest complete one), then `pretty-histogram-series` |
-| a series with several values per point | `stacked-area-series`, `stacked-bars-series` |
-| a line/area that must break at gaps, or survive conflation | `hlc-area-series`, `brushable-area-series` |
-| a series with its own pointer interaction | `brushable-area-series` (`BrushableAreaInteraction`) |
-| a replacement for a built-in series | `rounded-candles-series` (matches candlestick options and widths) |
-| a fixed-pixel-height overlay series | `dual-range-histogram-series` (`scaleMode`, `keepPixelSeriesInView`) |
-| a series primitive with an axis label and dragging | `vertical-line` |
-| an image or decoration behind a series or pane | `image-watermark` (both a series and a pane primitive) |
-| a DOM layer on a pane, multi-pane lifecycle | `accessibility` |
+| Building…                                                  | Read                                                                              |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| any custom series                                          | `stacked-bars-series` (the simplest complete one), then `pretty-histogram-series` |
+| a series with several values per point                     | `stacked-area-series`, `stacked-bars-series`                                      |
+| a line/area that must break at gaps, or survive conflation | `hlc-area-series`, `brushable-area-series`                                        |
+| a series with its own pointer interaction                  | `brushable-area-series` (`BrushableAreaInteraction`)                              |
+| a replacement for a built-in series                        | `rounded-candles-series` (matches candlestick options and widths)                 |
+| a fixed-pixel-height overlay series                        | `dual-range-histogram-series` (`scaleMode`, `keepPixelSeriesInView`)              |
+| a series primitive with an axis label and dragging         | `vertical-line`                                                                   |
+| an image or decoration behind a series or pane             | `image-watermark` (both a series and a pane primitive)                            |
+| a DOM layer on a pane, multi-pane lifecycle                | `accessibility`                                                                   |
 
 `references/official-plugins.md` says what each one demonstrates in detail.
 `plugin-examples/src/plugins/` in the repository
@@ -259,7 +263,7 @@ be recognised in a new shape, not just avoided in the old one.
   and last segments leave the pane instead of stopping at the edge.
 - Bars outside the visible range may carry stale or missing `x`. Rebuild a
   coordinate from a visible anchor with `barCoordinate(bar, anchor,
-  barSpacing)` — `bar.time` is the *logical index*, and spacing is per index.
+barSpacing)` — `bar.time` is the _logical index_, and spacing is per index.
 - `bar.time` (logical index) and the array index `i` differ as soon as another
   series starts earlier or the data has gaps. Per-index option lookups and
   brush ranges use the logical index.
@@ -267,7 +271,7 @@ be recognised in a new shape, not just avoided in the old one.
 ### Custom series specifics
 
 - `priceValueBuilder` returns the plot values the chart autoscales on and
-  takes the *last* as the current value (price line, last-value label). For
+  takes the _last_ as the current value (price line, last-value label). For
   a stack report `[min, max, total]` (`stackedPlotValues`); for a band the
   extremes; for a single value `[value]`.
 - It runs at `setData`, before any render, so a plain view has no options

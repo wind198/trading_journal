@@ -1,4 +1,4 @@
-import type { CanvasRenderingTarget2D } from 'fancy-canvas'
+import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import type {
   IChartApi,
   ISeriesApi,
@@ -6,24 +6,24 @@ import type {
   SeriesAttachedParameter,
   SeriesType,
   Time,
-} from 'lightweight-charts'
+} from "lightweight-charts";
 import {
   CANDLE_OVERLAY_STACK,
   overlayMarkerGeometry,
-} from '../../../../../_lib/chart/candle-overlay-layout'
-import type { BaselineEngulfingEvent } from '../../../../../_lib/overlays/baseline-indicators'
-import { ENGULFING } from '../../../../../_lib/chart/price-chart-style'
+} from "../../../../../_lib/chart/candle-overlay-layout";
+import type { BaselineEngulfingEvent } from "../../../../../_lib/overlays/baseline-indicators";
+import { ENGULFING } from "../../../../../_lib/chart/price-chart-style";
 
-export type EngulfingOverlayEvent = BaselineEngulfingEvent
+export type EngulfingOverlayEvent = BaselineEngulfingEvent;
 
 type Marker = {
-  cx: number
-  cy: number
-  size: number
-  fill: string
+  cx: number;
+  cy: number;
+  size: number;
+  fill: string;
   /** true = point up (bullish), false = point down (bearish) */
-  pointUp: boolean
-}
+  pointUp: boolean;
+};
 
 class EngulfingOverlayRenderer {
   constructor(private markers: Marker[]) {}
@@ -31,57 +31,57 @@ class EngulfingOverlayRenderer {
   draw(target: CanvasRenderingTarget2D): void {
     target.useMediaCoordinateSpace(({ context }) => {
       for (const marker of this.markers) {
-        if (marker.size <= 0) continue
-        const h = marker.size / 2
-        context.beginPath()
+        if (marker.size <= 0) continue;
+        const h = marker.size / 2;
+        context.beginPath();
         if (marker.pointUp) {
-          context.moveTo(marker.cx, marker.cy - h)
-          context.lineTo(marker.cx + h, marker.cy + h)
-          context.lineTo(marker.cx - h, marker.cy + h)
+          context.moveTo(marker.cx, marker.cy - h);
+          context.lineTo(marker.cx + h, marker.cy + h);
+          context.lineTo(marker.cx - h, marker.cy + h);
         } else {
-          context.moveTo(marker.cx, marker.cy + h)
-          context.lineTo(marker.cx + h, marker.cy - h)
-          context.lineTo(marker.cx - h, marker.cy - h)
+          context.moveTo(marker.cx, marker.cy + h);
+          context.lineTo(marker.cx + h, marker.cy - h);
+          context.lineTo(marker.cx - h, marker.cy - h);
         }
-        context.closePath()
-        context.fillStyle = marker.fill
-        context.fill()
+        context.closePath();
+        context.fillStyle = marker.fill;
+        context.fill();
       }
-    })
+    });
   }
 }
 
 class EngulfingOverlayPaneView {
-  private rendererObj: EngulfingOverlayRenderer | null = null
+  private rendererObj: EngulfingOverlayRenderer | null = null;
 
   constructor(private source: EngulfingOverlayPrimitive) {}
 
-  zOrder(): 'top' {
-    return 'top'
+  zOrder(): "top" {
+    return "top";
   }
 
   renderer(): EngulfingOverlayRenderer | null {
-    return this.rendererObj
+    return this.rendererObj;
   }
 
   update(): void {
-    const chart = this.source.chart
-    const series = this.source.series
+    const chart = this.source.chart;
+    const series = this.source.series;
     if (!chart || !series) {
-      this.rendererObj = null
-      return
+      this.rendererObj = null;
+      return;
     }
 
-    const spacing = chart.timeScale().options().barSpacing
-    const markers: Marker[] = []
+    const spacing = chart.timeScale().options().barSpacing;
+    const markers: Marker[] = [];
 
     for (const event of this.source.events) {
-      const x = chart.timeScale().timeToCoordinate(event.time as Time)
-      const yHigh = series.priceToCoordinate(event.srcHigh)
-      const yLow = series.priceToCoordinate(event.srcLow)
-      if (x == null || yHigh == null || yLow == null) continue
+      const x = chart.timeScale().timeToCoordinate(event.time as Time);
+      const yHigh = series.priceToCoordinate(event.srcHigh);
+      const yLow = series.priceToCoordinate(event.srcLow);
+      if (x == null || yHigh == null || yLow == null) continue;
 
-      const bullish = event.direction === 'BULLISH'
+      const bullish = event.direction === "BULLISH";
       const { cx, cy, size } = overlayMarkerGeometry(
         Number(x),
         spacing,
@@ -89,56 +89,56 @@ class EngulfingOverlayPaneView {
         Number(yHigh),
         Number(yLow),
         bullish,
-      )
+      );
       markers.push({
         cx,
         cy,
         size,
         fill: bullish ? ENGULFING.bullish : ENGULFING.bearish,
         pointUp: bullish,
-      })
+      });
     }
 
-    this.rendererObj = new EngulfingOverlayRenderer(markers)
+    this.rendererObj = new EngulfingOverlayRenderer(markers);
   }
 }
 
 export class EngulfingOverlayPrimitive implements ISeriesPrimitive<Time> {
-  chart: IChartApi | null = null
-  series: ISeriesApi<SeriesType, Time> | null = null
-  events: readonly EngulfingOverlayEvent[] = []
-  private requestUpdate: (() => void) | null = null
-  private readonly paneView: EngulfingOverlayPaneView
-  private readonly views: EngulfingOverlayPaneView[]
+  chart: IChartApi | null = null;
+  series: ISeriesApi<SeriesType, Time> | null = null;
+  events: readonly EngulfingOverlayEvent[] = [];
+  private requestUpdate: (() => void) | null = null;
+  private readonly paneView: EngulfingOverlayPaneView;
+  private readonly views: EngulfingOverlayPaneView[];
 
   constructor(events: readonly EngulfingOverlayEvent[] = []) {
-    this.events = events
-    this.paneView = new EngulfingOverlayPaneView(this)
-    this.views = [this.paneView]
+    this.events = events;
+    this.paneView = new EngulfingOverlayPaneView(this);
+    this.views = [this.paneView];
   }
 
   setEvents(events: readonly EngulfingOverlayEvent[]): void {
-    this.events = events
-    this.requestUpdate?.()
+    this.events = events;
+    this.requestUpdate?.();
   }
 
   attached(param: SeriesAttachedParameter<Time, SeriesType>): void {
-    this.chart = param.chart
-    this.series = param.series
-    this.requestUpdate = param.requestUpdate
+    this.chart = param.chart;
+    this.series = param.series;
+    this.requestUpdate = param.requestUpdate;
   }
 
   detached(): void {
-    this.chart = null
-    this.series = null
-    this.requestUpdate = null
+    this.chart = null;
+    this.series = null;
+    this.requestUpdate = null;
   }
 
   updateAllViews(): void {
-    this.paneView.update()
+    this.paneView.update();
   }
 
   paneViews(): readonly EngulfingOverlayPaneView[] {
-    return this.views
+    return this.views;
   }
 }

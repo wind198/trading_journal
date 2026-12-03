@@ -2,11 +2,11 @@
 
 ## Environments
 
-| | Local | Production |
-| --- | --- | --- |
-| App | `pnpm dev` on localhost | Vercel |
+|             | Local                      | Production                    |
+| ----------- | -------------------------- | ----------------------------- |
+| App         | `pnpm dev` on localhost    | Vercel                        |
 | Data / auth | Supabase project in `.env` | Supabase project (may differ) |
-| URL | `http://localhost:3000` | `https://<domain>` |
+| URL         | `http://localhost:3000`    | `https://<domain>`            |
 
 Set the same env names in Vercel. Do not mark `SUPABASE_SECRET_KEY` or `CRON_SECRET` as public.
 

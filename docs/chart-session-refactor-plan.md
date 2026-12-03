@@ -34,8 +34,8 @@ Use a minimal lifecycle vocabulary rather than forcing every interaction through
 
 ```ts
 interface ChartSession {
-  cancel(): void
-  dispose(): void
+  cancel(): void;
+  dispose(): void;
 }
 ```
 
@@ -45,20 +45,20 @@ Define callback order explicitly for each session. On completion, clear its acti
 
 ## Inventory and intended owners
 
-| Current state or work | Current location | Target |
-| --- | --- | --- |
-| Fine two-point first point, hover, completion | `_lib/chart/two-point-drawing-session.ts` | `_sessions/create/two-point-drawing-session.ts` |
-| Coarse two-point seed, drag, confirm | `_lib/chart/coarse-two-point-drawing-session.ts` | `_sessions/create/coarse-two-point-drawing-session.ts` |
-| Coarse extension seed, three drag/confirm phases | `_lib/chart/coarse-three-point-drawing-session.ts` | `_sessions/create/coarse-three-point-drawing-session.ts` |
-| Polyline points and double-tap timing | `_components/objects/polyline/polyline-placement-behavior.ts` | `_sessions/create/polyline-creation-session.ts`; polyline-specific decision/geometry stays with the object |
-| Fine extension points and hover preview | `chart-interaction-composition.ts` plus `price-chart.tsx` refs | `_sessions/create/fibonacci-extension-creation-session.ts` |
-| Icon/text one-point placement | `chart-interaction-composition.ts` | A small `_sessions/create/point-creation-session.ts` only if it truly needs state; otherwise a stateless command in the object adapter |
-| Active edit, pointer ID, pending press, threshold, finish/cancel | `_sessions/edit/drawing-edit-session.ts` | Already located in `_sessions/edit/`; simplify lifecycle in this phase |
-| Shared tool edit contract and hit priority | `_sessions/edit/edit-contract.ts`, `edit-tool-registry.ts` | Already located in `_sessions/edit/`; keep beside the edit session |
-| Tool-specific edit eligibility and geometry | `_components/objects/<object>/*-edit-behavior.ts` | Stay with the object; return a tool edit operation to the edit session |
-| Preview animation frame and pointer capture | `drawing-preview-scheduler.ts`, `chart-pointer-adapter.ts` | Stay as shared adapters; sessions call their ports |
-| Label editor target, unsaved label, save/cancel | `trading-dashboard.tsx` | `_sessions/configure/drawing-label-session.ts`, with the dialog remaining a React view |
-| Peak detection settings | `trading-dashboard.tsx` | Leave in dashboard for now; move only when indicator configuration has a clear open/draft/apply/cancel lifecycle |
+| Current state or work                                            | Current location                                               | Target                                                                                                                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Fine two-point first point, hover, completion                    | `_lib/chart/two-point-drawing-session.ts`                      | `_sessions/create/two-point-drawing-session.ts`                                                                                        |
+| Coarse two-point seed, drag, confirm                             | `_lib/chart/coarse-two-point-drawing-session.ts`               | `_sessions/create/coarse-two-point-drawing-session.ts`                                                                                 |
+| Coarse extension seed, three drag/confirm phases                 | `_lib/chart/coarse-three-point-drawing-session.ts`             | `_sessions/create/coarse-three-point-drawing-session.ts`                                                                               |
+| Polyline points and double-tap timing                            | `_components/objects/polyline/polyline-placement-behavior.ts`  | `_sessions/create/polyline-creation-session.ts`; polyline-specific decision/geometry stays with the object                             |
+| Fine extension points and hover preview                          | `chart-interaction-composition.ts` plus `price-chart.tsx` refs | `_sessions/create/fibonacci-extension-creation-session.ts`                                                                             |
+| Icon/text one-point placement                                    | `chart-interaction-composition.ts`                             | A small `_sessions/create/point-creation-session.ts` only if it truly needs state; otherwise a stateless command in the object adapter |
+| Active edit, pointer ID, pending press, threshold, finish/cancel | `_sessions/edit/drawing-edit-session.ts`                       | Already located in `_sessions/edit/`; simplify lifecycle in this phase                                                                 |
+| Shared tool edit contract and hit priority                       | `_sessions/edit/edit-contract.ts`, `edit-tool-registry.ts`     | Already located in `_sessions/edit/`; keep beside the edit session                                                                     |
+| Tool-specific edit eligibility and geometry                      | `_components/objects/<object>/*-edit-behavior.ts`              | Stay with the object; return a tool edit operation to the edit session                                                                 |
+| Preview animation frame and pointer capture                      | `drawing-preview-scheduler.ts`, `chart-pointer-adapter.ts`     | Stay as shared adapters; sessions call their ports                                                                                     |
+| Label editor target, unsaved label, save/cancel                  | `trading-dashboard.tsx`                                        | `_sessions/configure/drawing-label-session.ts`, with the dialog remaining a React view                                                 |
+| Peak detection settings                                          | `trading-dashboard.tsx`                                        | Leave in dashboard for now; move only when indicator configuration has a clear open/draft/apply/cancel lifecycle                       |
 
 The `_lib/chart/two-point-placement.ts` pure decision and `_lib/flow/pipe.ts` stay in `_lib`. Moving the session classes must not pull those pure helpers into a component directory or create duplicate copies.
 

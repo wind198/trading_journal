@@ -85,14 +85,14 @@ The store owns one active workflow:
 
 ```ts
 type InteractionSnapshot =
-  | { status: 'idle' }
+  | { status: "idle" }
   | {
-      status: 'active'
-      scopeId: string
-      workflow: 'create' | 'edit' | 'select' | 'configure'
-      pointerId: number | null
-      state: unknown
-    }
+      status: "active";
+      scopeId: string;
+      workflow: "create" | "edit" | "select" | "configure";
+      pointerId: number | null;
+      state: unknown;
+    };
 ```
 
 The store begins a registered workflow, dispatches normalized events, replaces opaque state, runs effects in order, commits or cancels exactly once, notifies subscribers, and releases active work during disposal. It imports no scope, primitive, React, DOM, or chart module.
@@ -101,27 +101,27 @@ The store begins a registered workflow, dispatches normalized events, replaces o
 
 ```ts
 interface WorkflowScope {
-  readonly id: string
+  readonly id: string;
 }
 
 interface Creatable<State, Input> extends WorkflowScope {
-  beginCreation(input: Input): InteractionResult<State> | null
-  continueCreation(state: State, event: InteractionEvent): InteractionResult<State>
+  beginCreation(input: Input): InteractionResult<State> | null;
+  continueCreation(state: State, event: InteractionEvent): InteractionResult<State>;
 }
 
 interface Editable<State, Input> extends WorkflowScope {
-  beginEditing(input: Input): InteractionResult<State> | null
-  continueEditing(state: State, event: InteractionEvent): InteractionResult<State>
+  beginEditing(input: Input): InteractionResult<State> | null;
+  continueEditing(state: State, event: InteractionEvent): InteractionResult<State>;
 }
 
 interface Selectable<State, Input> extends WorkflowScope {
-  beginSelection(input: Input): InteractionResult<State> | null
-  continueSelection(state: State, event: InteractionEvent): InteractionResult<State>
+  beginSelection(input: Input): InteractionResult<State> | null;
+  continueSelection(state: State, event: InteractionEvent): InteractionResult<State>;
 }
 
 interface Configurable<State, Input> extends WorkflowScope {
-  beginConfiguration(input: Input): InteractionResult<State> | null
-  continueConfiguration(state: State, event: InteractionEvent): InteractionResult<State>
+  beginConfiguration(input: Input): InteractionResult<State> | null;
+  continueConfiguration(state: State, event: InteractionEvent): InteractionResult<State>;
 }
 ```
 
@@ -137,10 +137,10 @@ A transition may return ordered effects:
 
 ```ts
 type InteractionEffect = {
-  scopeId: string
-  type: string
-  payload?: unknown
-}
+  scopeId: string;
+  type: string;
+  payload?: unknown;
+};
 ```
 
 The effect runner resolves the owning scope and applies scope-specific effects through its ports. Effects may request preview, selection, persistence, pointer capture/release, interaction locking, or configuration UI. The shared effect type must not grow a union containing every object's payload.
@@ -149,10 +149,10 @@ Scope-specific ports live beside the scope:
 
 ```ts
 interface RectanglePorts {
-  preview(draft: RectangleDraft | null): void
-  complete(drawing: RectangleDrawing): void
-  change(drawing: RectangleDrawing): void
-  changeEnd(id: string): void
+  preview(draft: RectangleDraft | null): void;
+  complete(drawing: RectangleDrawing): void;
+  change(drawing: RectangleDrawing): void;
+  changeEnd(id: string): void;
 }
 ```
 
@@ -251,7 +251,7 @@ The final composition file contains construction, registration, start, and rever
 The original implementation introduced typed `pipe` and `effect` helpers for mapping, decision, and mutation boundaries. They remain useful inside a workflow when they make its stages explicit:
 
 ```ts
-const place = pipe(mapInput, decidePlacement, effect(applyPlacement))
+const place = pipe(mapInput, decidePlacement, effect(applyPlacement));
 ```
 
 Piping is an implementation tool, not the architecture boundary. The workflow interface and state ownership rules take precedence. Do not force trivial transitions into pipelines or expose RxJS-style infrastructure without a concrete asynchronous need.

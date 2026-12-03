@@ -1,14 +1,14 @@
-import React from 'react';
-import TweenOne from 'rc-tween-one';
-import OverPack from 'rc-scroll-anim/lib/ScrollOverPack';
-import QueueAnim from 'rc-queue-anim';
-import { Row, Col } from 'antd';
-import { getChildrenToRender } from './utils';
-import { isImg } from './utils';
+import React from "react";
+import TweenOne from "rc-tween-one";
+import OverPack from "rc-scroll-anim/lib/ScrollOverPack";
+import QueueAnim from "rc-queue-anim";
+import { Row, Col } from "antd";
+import { getChildrenToRender } from "./utils";
+import { isImg } from "./utils";
 
 class Footer extends React.Component {
   static defaultProps = {
-    className: 'footer1',
+    className: "footer1",
   };
 
   getLiChildren = (data) =>
@@ -17,16 +17,13 @@ class Footer extends React.Component {
       return (
         <Col key={i.toString()} {...itemProps} title={null} content={null}>
           <h2 {...title}>
-            {typeof title.children === 'string' &&
-            title.children.match(isImg) ? (
+            {typeof title.children === "string" && title.children.match(isImg) ? (
               <img src={title.children} width="100%" alt="img" />
             ) : (
               title.children
             )}
           </h2>
-          <div {...childWrapper}>
-            {childWrapper.children.map(getChildrenToRender)}
-          </div>
+          <div {...childWrapper}>{childWrapper.children.map(getChildrenToRender)}</div>
         </Col>
       );
     });
@@ -40,24 +37,16 @@ class Footer extends React.Component {
     return (
       <div {...props} {...dataSource.wrapper}>
         <OverPack {...dataSource.OverPack}>
-          <QueueAnim
-            type="bottom"
-            key="ul"
-            leaveReverse
-            component={Row}
-            {...dataSource.block}
-          >
+          <QueueAnim type="bottom" key="ul" leaveReverse component={Row} {...dataSource.block}>
             {childrenToRender}
           </QueueAnim>
           <TweenOne
-            animation={{ y: '+=30', opacity: 0, type: 'from' }}
+            animation={{ y: "+=30", opacity: 0, type: "from" }}
             key="copyright"
             {...dataSource.copyrightWrapper}
           >
             <div {...dataSource.copyrightPage}>
-              <div {...dataSource.copyright}>
-                {dataSource.copyright.children}
-              </div>
+              <div {...dataSource.copyright}>{dataSource.copyright.children}</div>
             </div>
           </TweenOne>
         </OverPack>

@@ -19,14 +19,14 @@ Track strangler slices for store-backed create/edit/select. Source of truth for 
 
 Migrate one scope at a time; keep mutually exclusive with legacy `ToolEditBehavior`.
 
-| Order | Scope | Notes | Status |
-|------:|-------|-------|--------|
-| 1 | Fibonacci range | anchors + **body** translation | pending |
-| 2 | Warning circle | center drag keeps rim offset (not plain two-point) | pending |
-| 3 | Fibonacci extension | primary phase today (`beginPrimary`) | pending |
-| 4 | Polyline | primary / vertex edit | pending |
-| 5 | Icon | press + threshold drag | pending |
-| 6 | Text | press + threshold drag | pending |
+| Order | Scope               | Notes                                              | Status  |
+| ----: | ------------------- | -------------------------------------------------- | ------- |
+|     1 | Fibonacci range     | anchors + **body** translation                     | pending |
+|     2 | Warning circle      | center drag keeps rim offset (not plain two-point) | pending |
+|     3 | Fibonacci extension | primary phase today (`beginPrimary`)               | pending |
+|     4 | Polyline            | primary / vertex edit                              | pending |
+|     5 | Icon                | press + threshold drag                             | pending |
+|     6 | Text                | press + threshold drag                             | pending |
 
 After each scope: drop its legacy `*-edit-behavior` from registry anchors/press/primary/body; register `Editable` on edit runtime store; add runtime test.
 

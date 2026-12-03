@@ -1,7 +1,7 @@
-'use client'
+"use client";
 
-import Image from 'next/image'
-import { Loader2 } from 'lucide-react'
+import Image from "next/image";
+import { Loader2 } from "lucide-react";
 
 export function AppLoadingScreen() {
   return (
@@ -26,5 +26,5 @@ export function AppLoadingScreen() {
         <p className="text-sm text-white/90">Loading…</p>
       </div>
     </div>
-  )
+  );
 }

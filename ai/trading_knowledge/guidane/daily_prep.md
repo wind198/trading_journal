@@ -6,13 +6,13 @@ Related: [context](../context.md) · [decision flow](make_trade/trading_decision
 
 ## Mode legend
 
-| Mode | Meaning |
-|------|---------|
-| PREP | Mark levels, bias, plan — no new entries |
-| TRADE | Allowed to take setups if decision flow passes |
+| Mode     | Meaning                                          |
+| -------- | ------------------------------------------------ |
+| PREP     | Mark levels, bias, plan — no new entries         |
+| TRADE    | Allowed to take setups if decision flow passes   |
 | NO TRADE | Hard off — commute, work focus, or app non-trade |
-| MANAGE | Manage / flatten only — no new entries |
-| JOURNAL | Log day, set next watch levels |
+| MANAGE   | Manage / flatten only — no new entries           |
+| JOURNAL  | Log day, set next watch levels                   |
 
 ## Hard rules
 
@@ -25,23 +25,23 @@ Related: [context](../context.md) · [decision flow](make_trade/trading_decision
 
 ## Schedule timetable
 
-| Time | Life | Market / session | Mode | Actions |
-|------|------|------------------|------|---------|
-| 05:30–06:00 | Wake / settle | Asia | PREP | Open EURUSD only. HTF bias. Mark key levels. Skim overnight structure. FTMO risk check (daily loss room). |
-| 06:00–06:15 | Home desk | Asia | PREP | Run decision-flow gates. Classify regime. Write Plan A / Plan B for 06:20–07:40. If gates fail → stay PREP / WAIT. |
-| 06:15–07:40 | Home desk | Asia | TRADE | Focused scalp window. Only A/B setups. One idea at a time. Slow entries (limit preferred when playbook says). No chase. Allow time for post-open correction before the session move. |
-| 07:40–07:45 | Leave soon | Asia | MANAGE | No new entries. Flatten or set hard manage. Close charts. Hard TRADE cutoff **07:45**. |
-| 07:45–09:00 | Commute → breakfast → bike park → walk to office | Asia | NO TRADE | No entries / no phone scalps. On traffic waits: quick notes only (levels, regime, Plan A/B updates). Breakfast and walk: observe/notes if calm — still no execute (not focused desk). |
-| 09:00–09:30 | Early office | Asia → late Asia | NO TRADE | Settle into work. Capture any commute notes into journal/watchlist. No entries before non-trade band. |
-| 09:30–11:45 | Work | — | NO TRADE | App non-trade. Notes only if a glance happens. |
-| 11:45–12:00 | Pre-noon | Asia / pre-London | PREP | Re-mark levels. London approach context. Plan A/B for noon. Confirm risk room. |
-| 12:00–13:20 | Noon break | Pre-London | TRADE | Focused scalp if setup ready. TP ≥ 50pt. Same decision-flow gates. |
-| 13:20–13:30 | End break | Pre-London | MANAGE | No new entries. Flatten or hard manage. Return to work clean. |
-| 13:30–14:30 | Work | London open approach | NO TRADE / rare TRADE | Default skip. Only if still free **and** A+ already marked at 11:45–12:00. Stop new entries by 14:25. |
-| 14:30–18:30 | Work / commute home | London | NO TRADE | App non-trade. Light watch / notes only — no entries. |
-| 18:30–19:35 | Home settle | London | PREP | Food / reset. Re-mark levels. London–NY overlap plan. Risk check. Do not force early entries. |
-| 19:35–21:30 | Home desk | London / NY overlap | TRADE | Main evening focused window. Same playbooks. Slow, one idea at a time. TP ≥ 50pt. |
-| 21:30–22:00 | Wind down | — | JOURNAL | Log trades / mistakes. Watch levels for tomorrow morning. Stop. |
+| Time        | Life                                             | Market / session     | Mode                  | Actions                                                                                                                                                                               |
+| ----------- | ------------------------------------------------ | -------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 05:30–06:00 | Wake / settle                                    | Asia                 | PREP                  | Open EURUSD only. HTF bias. Mark key levels. Skim overnight structure. FTMO risk check (daily loss room).                                                                             |
+| 06:00–06:15 | Home desk                                        | Asia                 | PREP                  | Run decision-flow gates. Classify regime. Write Plan A / Plan B for 06:20–07:40. If gates fail → stay PREP / WAIT.                                                                    |
+| 06:15–07:40 | Home desk                                        | Asia                 | TRADE                 | Focused scalp window. Only A/B setups. One idea at a time. Slow entries (limit preferred when playbook says). No chase. Allow time for post-open correction before the session move.  |
+| 07:40–07:45 | Leave soon                                       | Asia                 | MANAGE                | No new entries. Flatten or set hard manage. Close charts. Hard TRADE cutoff **07:45**.                                                                                                |
+| 07:45–09:00 | Commute → breakfast → bike park → walk to office | Asia                 | NO TRADE              | No entries / no phone scalps. On traffic waits: quick notes only (levels, regime, Plan A/B updates). Breakfast and walk: observe/notes if calm — still no execute (not focused desk). |
+| 09:00–09:30 | Early office                                     | Asia → late Asia     | NO TRADE              | Settle into work. Capture any commute notes into journal/watchlist. No entries before non-trade band.                                                                                 |
+| 09:30–11:45 | Work                                             | —                    | NO TRADE              | App non-trade. Notes only if a glance happens.                                                                                                                                        |
+| 11:45–12:00 | Pre-noon                                         | Asia / pre-London    | PREP                  | Re-mark levels. London approach context. Plan A/B for noon. Confirm risk room.                                                                                                        |
+| 12:00–13:20 | Noon break                                       | Pre-London           | TRADE                 | Focused scalp if setup ready. TP ≥ 50pt. Same decision-flow gates.                                                                                                                    |
+| 13:20–13:30 | End break                                        | Pre-London           | MANAGE                | No new entries. Flatten or hard manage. Return to work clean.                                                                                                                         |
+| 13:30–14:30 | Work                                             | London open approach | NO TRADE / rare TRADE | Default skip. Only if still free **and** A+ already marked at 11:45–12:00. Stop new entries by 14:25.                                                                                 |
+| 14:30–18:30 | Work / commute home                              | London               | NO TRADE              | App non-trade. Light watch / notes only — no entries.                                                                                                                                 |
+| 18:30–19:35 | Home settle                                      | London               | PREP                  | Food / reset. Re-mark levels. London–NY overlap plan. Risk check. Do not force early entries.                                                                                         |
+| 19:35–21:30 | Home desk                                        | London / NY overlap  | TRADE                 | Main evening focused window. Same playbooks. Slow, one idea at a time. TP ≥ 50pt.                                                                                                     |
+| 21:30–22:00 | Wind down                                        | —                    | JOURNAL               | Log trades / mistakes. Watch levels for tomorrow morning. Stop.                                                                                                                       |
 
 ## Session focus notes
 

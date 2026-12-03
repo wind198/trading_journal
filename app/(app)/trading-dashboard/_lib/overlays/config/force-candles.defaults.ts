@@ -1,1 +1,1 @@
-export * from '@/lib/market-indicators/config/force-candles.defaults'
+export * from "@/lib/market-indicators/config/force-candles.defaults";

@@ -30,9 +30,9 @@ Add a `CoarseTwoPointDrawingSession` in `_lib/chart/` with an explicit state uni
 
 ```ts
 type CoarseTwoPointState =
-  | { phase: 'idle' }
-  | { phase: 'placing_p1'; p1: DrawingPoint }
-  | { phase: 'placing_p2'; p1: DrawingPoint; p2: DrawingPoint }
+  | { phase: "idle" }
+  | { phase: "placing_p1"; p1: DrawingPoint }
+  | { phase: "placing_p2"; p1: DrawingPoint; p2: DrawingPoint };
 ```
 
 Suggested operations are `seed(p1)`, `moveActiveAnchor(point)`, `confirm()`, `cancel()`, and a read-only `activePoint` for the adapter's drag-origin calculation. `confirm()` returns or applies an explicit transition decision. A pure decision function should cover `placing_p1 → placing_p2` and `placing_p2 → complete`; the class applies preview and completion effects. Use the existing typed `pipe` where a real map → decide → effect sequence improves readability. Keep lifecycle state in the class; do not mirror `p1`, `p2`, or phase in independent mutable refs.

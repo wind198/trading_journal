@@ -1,112 +1,119 @@
-'use client'
+"use client";
 
-import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import type { ConditionalOrderInput, ConditionalOrderResponse, Timeframe } from '@/lib/execution/types'
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type {
+  ConditionalOrderInput,
+  ConditionalOrderResponse,
+  Timeframe,
+} from "@/lib/execution/types";
 
 type Props = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  symbol: string
-  defaultEntryPrice?: string
-}
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  symbol: string;
+  defaultEntryPrice?: string;
+};
 
-const TIMEFRAMES: Timeframe[] = ['3m', '15m', '1h', '4h']
+const TIMEFRAMES: Timeframe[] = ["3m", "15m", "1h", "4h"];
 
 export function ExecutionOrderDrawer({ open, onOpenChange, symbol, defaultEntryPrice }: Props) {
-  const queryClient = useQueryClient()
-  const [side, setSide] = useState<'BUY' | 'SELL'>('BUY')
-  const [entryPrice, setEntryPrice] = useState(defaultEntryPrice ?? '1.09500')
-  const [triggerPrice, setTriggerPrice] = useState(defaultEntryPrice ?? '1.09500')
-  const [timeframe, setTimeframe] = useState<Timeframe>('3m')
-  const [expiresAt, setExpiresAt] = useState('')
-  const [stopLossPoints, setStopLossPoints] = useState('250')
-  const [takeProfitPoints, setTakeProfitPoints] = useState('500')
-  const [maxLossUsd, setMaxLossUsd] = useState('50.00')
-  const [forceScoreMinimum, setForceScoreMinimum] = useState('')
-  const [engulfingMinimumScore, setEngulfingMinimumScore] = useState('')
+  const queryClient = useQueryClient();
+  const [side, setSide] = useState<"BUY" | "SELL">("BUY");
+  const [entryPrice, setEntryPrice] = useState(defaultEntryPrice ?? "1.09500");
+  const [triggerPrice, setTriggerPrice] = useState(defaultEntryPrice ?? "1.09500");
+  const [timeframe, setTimeframe] = useState<Timeframe>("3m");
+  const [expiresAt, setExpiresAt] = useState("");
+  const [stopLossPoints, setStopLossPoints] = useState("250");
+  const [takeProfitPoints, setTakeProfitPoints] = useState("500");
+  const [maxLossUsd, setMaxLossUsd] = useState("50.00");
+  const [forceScoreMinimum, setForceScoreMinimum] = useState("");
+  const [engulfingMinimumScore, setEngulfingMinimumScore] = useState("");
 
   useEffect(() => {
     if (defaultEntryPrice) {
-      setEntryPrice(defaultEntryPrice)
-      setTriggerPrice(defaultEntryPrice)
+      setEntryPrice(defaultEntryPrice);
+      setTriggerPrice(defaultEntryPrice);
     }
-  }, [defaultEntryPrice])
+  }, [defaultEntryPrice]);
 
   const presence = useQuery({
-    queryKey: ['execution-device-default'],
+    queryKey: ["execution-device-default"],
     queryFn: async () => {
-      const res = await fetch('/api/execution/devices/default')
-      if (!res.ok) throw new Error('Failed to load device presence')
-      return res.json() as Promise<{ warehouseOnline: boolean; deviceId: string }>
+      const res = await fetch("/api/execution/devices/default");
+      if (!res.ok) throw new Error("Failed to load device presence");
+      return res.json() as Promise<{ warehouseOnline: boolean; deviceId: string }>;
     },
     refetchInterval: 5000,
     enabled: open,
-  })
+  });
 
   const history = useQuery({
-    queryKey: ['execution-conditional-orders'],
+    queryKey: ["execution-conditional-orders"],
     queryFn: async () => {
-      const res = await fetch('/api/execution/conditional-orders')
-      if (!res.ok) throw new Error('Failed to load orders')
-      return res.json() as Promise<{ data: Array<Record<string, unknown>> }>
+      const res = await fetch("/api/execution/conditional-orders");
+      if (!res.ok) throw new Error("Failed to load orders");
+      return res.json() as Promise<{ data: Array<Record<string, unknown>> }>;
     },
     refetchInterval: (q) => {
-      const rows = q.state.data?.data ?? []
+      const rows = q.state.data?.data ?? [];
       const hasActive = rows.some((row) => {
-        const state = String(row.execution_state ?? '')
-        return !['FILLED', 'FAILED', 'CANCELLED', 'EXPIRED', 'REJECTED'].includes(state)
-      })
-      return hasActive ? 2000 : 30000
+        const state = String(row.execution_state ?? "");
+        return !["FILLED", "FAILED", "CANCELLED", "EXPIRED", "REJECTED"].includes(state);
+      });
+      return hasActive ? 2000 : 30000;
     },
     enabled: open,
-  })
+  });
 
   const createMutation = useMutation({
     mutationFn: async (body: ConditionalOrderInput) => {
-      const res = await fetch('/api/execution/conditional-orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/execution/conditional-orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-      })
-      const payload = (await res.json()) as ConditionalOrderResponse & { message?: string; error?: string }
+      });
+      const payload = (await res.json()) as ConditionalOrderResponse & {
+        message?: string;
+        error?: string;
+      };
       if (!res.ok) {
-        throw Object.assign(new Error(payload.message ?? payload.error ?? 'Install failed'), {
+        throw Object.assign(new Error(payload.message ?? payload.error ?? "Install failed"), {
           status: res.status,
           payload,
-        })
+        });
       }
-      return payload
+      return payload;
     },
     onSuccess: (data) => {
-      toast.success(`Order ${data.orderId} ${data.result}`)
-      void queryClient.invalidateQueries({ queryKey: ['execution-conditional-orders'] })
-      onOpenChange(false)
+      toast.success(`Order ${data.orderId} ${data.result}`);
+      void queryClient.invalidateQueries({ queryKey: ["execution-conditional-orders"] });
+      onOpenChange(false);
     },
     onError: (error) => {
-      const err = error as Error & { status?: number; payload?: ConditionalOrderResponse }
+      const err = error as Error & { status?: number; payload?: ConditionalOrderResponse };
       if (err.status === 503) {
-        toast.error('Warehouse offline — order was not queued.')
-        return
+        toast.error("Warehouse offline — order was not queued.");
+        return;
       }
       if (err.status === 504) {
-        toast.warning('Unknown outcome — reconcile by order ID before retrying.')
-        return
+        toast.warning("Unknown outcome — reconcile by order ID before retrying.");
+        return;
       }
-      toast.error(err.message)
+      toast.error(err.message);
     },
-  })
+  });
 
   function submit() {
     const body: ConditionalOrderInput = {
@@ -121,8 +128,8 @@ export function ExecutionOrderDrawer({ open, onOpenChange, symbol, defaultEntryP
       maxLossUsd,
       forceScoreMinimum: forceScoreMinimum ? Number(forceScoreMinimum) : undefined,
       engulfingMinimumScore: engulfingMinimumScore ? Number(engulfingMinimumScore) : undefined,
-    }
-    createMutation.mutate(body)
+    };
+    createMutation.mutate(body);
   }
 
   return (
@@ -132,29 +139,45 @@ export function ExecutionOrderDrawer({ open, onOpenChange, symbol, defaultEntryP
           <DialogTitle>Conditional close order</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
-          Warehouse connectivity:{' '}
+          Warehouse connectivity:{" "}
           {presence.isLoading
-            ? 'checking…'
+            ? "checking…"
             : presence.data?.warehouseOnline
-              ? 'online'
-              : 'offline (new installs rejected)'}
+              ? "online"
+              : "offline (new installs rejected)"}
         </p>
         <div className="grid gap-3">
           <div className="grid grid-cols-2 gap-2">
-            <Button type="button" variant={side === 'BUY' ? 'default' : 'outline'} onClick={() => setSide('BUY')}>
+            <Button
+              type="button"
+              variant={side === "BUY" ? "default" : "outline"}
+              onClick={() => setSide("BUY")}
+            >
               BUY
             </Button>
-            <Button type="button" variant={side === 'SELL' ? 'default' : 'outline'} onClick={() => setSide('SELL')}>
+            <Button
+              type="button"
+              variant={side === "SELL" ? "default" : "outline"}
+              onClick={() => setSide("SELL")}
+            >
               SELL
             </Button>
           </div>
           <div>
             <Label htmlFor="entryPrice">Entry reference</Label>
-            <Input id="entryPrice" value={entryPrice} onChange={(e) => setEntryPrice(e.target.value)} />
+            <Input
+              id="entryPrice"
+              value={entryPrice}
+              onChange={(e) => setEntryPrice(e.target.value)}
+            />
           </div>
           <div>
             <Label htmlFor="triggerPrice">Trigger threshold</Label>
-            <Input id="triggerPrice" value={triggerPrice} onChange={(e) => setTriggerPrice(e.target.value)} />
+            <Input
+              id="triggerPrice"
+              value={triggerPrice}
+              onChange={(e) => setTriggerPrice(e.target.value)}
+            />
           </div>
           <div>
             <Label htmlFor="timeframe">Timeframe</Label>
@@ -173,16 +196,29 @@ export function ExecutionOrderDrawer({ open, onOpenChange, symbol, defaultEntryP
           </div>
           <div>
             <Label htmlFor="expiresAt">Expires (ISO)</Label>
-            <Input id="expiresAt" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} placeholder="2026-11-20T17:00:00Z" />
+            <Input
+              id="expiresAt"
+              value={expiresAt}
+              onChange={(e) => setExpiresAt(e.target.value)}
+              placeholder="2026-11-20T17:00:00Z"
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="sl">Stop loss points</Label>
-              <Input id="sl" value={stopLossPoints} onChange={(e) => setStopLossPoints(e.target.value)} />
+              <Input
+                id="sl"
+                value={stopLossPoints}
+                onChange={(e) => setStopLossPoints(e.target.value)}
+              />
             </div>
             <div>
               <Label htmlFor="tp">Take profit points</Label>
-              <Input id="tp" value={takeProfitPoints} onChange={(e) => setTakeProfitPoints(e.target.value)} />
+              <Input
+                id="tp"
+                value={takeProfitPoints}
+                onChange={(e) => setTakeProfitPoints(e.target.value)}
+              />
             </div>
           </div>
           <div>
@@ -192,11 +228,19 @@ export function ExecutionOrderDrawer({ open, onOpenChange, symbol, defaultEntryP
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="force">Force score min (optional)</Label>
-              <Input id="force" value={forceScoreMinimum} onChange={(e) => setForceScoreMinimum(e.target.value)} />
+              <Input
+                id="force"
+                value={forceScoreMinimum}
+                onChange={(e) => setForceScoreMinimum(e.target.value)}
+              />
             </div>
             <div>
               <Label htmlFor="engulf">Engulfing min (optional)</Label>
-              <Input id="engulf" value={engulfingMinimumScore} onChange={(e) => setEngulfingMinimumScore(e.target.value)} />
+              <Input
+                id="engulf"
+                value={engulfingMinimumScore}
+                onChange={(e) => setEngulfingMinimumScore(e.target.value)}
+              />
             </div>
           </div>
         </div>
@@ -206,7 +250,9 @@ export function ExecutionOrderDrawer({ open, onOpenChange, symbol, defaultEntryP
               <div key={String(row.order_id)} className="flex justify-between gap-2">
                 <span>{String(row.order_id).slice(0, 8)}…</span>
                 <span>{String(row.execution_state)}</span>
-                <span>{row.calculated_volume_lots ? `${row.calculated_volume_lots} lots` : '—'}</span>
+                <span>
+                  {row.calculated_volume_lots ? `${row.calculated_volume_lots} lots` : "—"}
+                </span>
               </div>
             ))}
             <p className="text-muted-foreground">Projection may lag a few seconds after ARMED.</p>
@@ -216,11 +262,14 @@ export function ExecutionOrderDrawer({ open, onOpenChange, symbol, defaultEntryP
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={createMutation.isPending || presence.data?.warehouseOnline === false}>
+          <Button
+            onClick={submit}
+            disabled={createMutation.isPending || presence.data?.warehouseOnline === false}
+          >
             Install conditional order
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

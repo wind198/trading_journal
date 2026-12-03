@@ -50,29 +50,29 @@ Lightweight Charts / DOM events
 Create these contracts first and keep them independent of `ChartDrawingKind`, individual primitive classes, and React.
 
 ```ts
-export type WorkflowKind = 'create' | 'edit' | 'select' | 'configure'
+export type WorkflowKind = "create" | "edit" | "select" | "configure";
 
 export type InteractionEvent =
-  | { type: 'pointer-down'; pointer: NormalizedPointer }
-  | { type: 'pointer-move'; pointer: NormalizedPointer }
-  | { type: 'pointer-up'; pointer: NormalizedPointer }
-  | { type: 'pointer-cancel'; pointerId: number }
-  | { type: 'chart-click'; point: ScreenPoint | null }
-  | { type: 'double-click'; point: ScreenPoint }
-  | { type: 'crosshair-move'; point: ScreenPoint | null }
-  | { type: 'confirm' }
-  | { type: 'cancel' }
+  | { type: "pointer-down"; pointer: NormalizedPointer }
+  | { type: "pointer-move"; pointer: NormalizedPointer }
+  | { type: "pointer-up"; pointer: NormalizedPointer }
+  | { type: "pointer-cancel"; pointerId: number }
+  | { type: "chart-click"; point: ScreenPoint | null }
+  | { type: "double-click"; point: ScreenPoint }
+  | { type: "crosshair-move"; point: ScreenPoint | null }
+  | { type: "confirm" }
+  | { type: "cancel" };
 
 export type InteractionResult<State> = {
-  state: State
-  status: 'active' | 'committed' | 'cancelled'
-  effects?: readonly InteractionEffect[]
-}
+  state: State;
+  status: "active" | "committed" | "cancelled";
+  effects?: readonly InteractionEffect[];
+};
 
 export interface Creatable<State, Input> {
-  readonly id: string
-  beginCreation(input: Input): InteractionResult<State> | null
-  continueCreation(state: State, event: InteractionEvent): InteractionResult<State>
+  readonly id: string;
+  beginCreation(input: Input): InteractionResult<State> | null;
+  continueCreation(state: State, event: InteractionEvent): InteractionResult<State>;
 }
 ```
 
@@ -82,12 +82,12 @@ The store exposes a small API:
 
 ```ts
 class InteractionStore {
-  get snapshot(): InteractionSnapshot
-  begin(request: WorkflowRequest): boolean
-  dispatch(event: InteractionEvent): boolean
-  cancel(reason: InteractionCancelReason): void
-  subscribe(listener: InteractionListener): () => void
-  dispose(): void
+  get snapshot(): InteractionSnapshot;
+  begin(request: WorkflowRequest): boolean;
+  dispatch(event: InteractionEvent): boolean;
+  cancel(reason: InteractionCancelReason): void;
+  subscribe(listener: InteractionListener): () => void;
+  dispose(): void;
 }
 ```
 
@@ -139,20 +139,20 @@ At completion, `chart-interaction-composition.ts` is only the composition root: 
 
 ## Ownership after refactor
 
-| Concern | Owner |
-| --- | --- |
-| DOM and chart subscribe/unsubscribe | `PriceChartInteractionMediator` |
-| Mouse/touch normalization and pointer capture mechanics | `ChartPointerAdapter` |
-| Active mode, owner, pointer, phase, opaque draft and cancellation | `InteractionStore` |
-| Owner lookup and hit-test priority metadata | `InteractionOwnerRegistry` |
-| React refs, current collections and persistence callbacks | `ChartInteractionPortsAdapter` |
-| Rectangle placement/edit rules | `RectangleBehavior` |
-| Trendline placement/edit rules | `TrendlineBehavior` |
-| Fibonacci range/extension phases | Their respective behaviors |
-| Polyline tap, preview and completion rules | `PolylineBehavior` |
-| Icon/text/warning-circle hit and edit rules | Their respective behaviors |
-| Peak settings validation and transition rules | `PeakIndicator` |
-| Canvas rendering and drawing hit geometry | Each primitive |
+| Concern                                                           | Owner                           |
+| ----------------------------------------------------------------- | ------------------------------- |
+| DOM and chart subscribe/unsubscribe                               | `PriceChartInteractionMediator` |
+| Mouse/touch normalization and pointer capture mechanics           | `ChartPointerAdapter`           |
+| Active mode, owner, pointer, phase, opaque draft and cancellation | `InteractionStore`              |
+| Owner lookup and hit-test priority metadata                       | `InteractionOwnerRegistry`      |
+| React refs, current collections and persistence callbacks         | `ChartInteractionPortsAdapter`  |
+| Rectangle placement/edit rules                                    | `RectangleBehavior`             |
+| Trendline placement/edit rules                                    | `TrendlineBehavior`             |
+| Fibonacci range/extension phases                                  | Their respective behaviors      |
+| Polyline tap, preview and completion rules                        | `PolylineBehavior`              |
+| Icon/text/warning-circle hit and edit rules                       | Their respective behaviors      |
+| Peak settings validation and transition rules                     | `PeakIndicator`                 |
+| Canvas rendering and drawing hit geometry                         | Each primitive                  |
 
 ## Migration strategy
 

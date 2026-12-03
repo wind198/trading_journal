@@ -29,10 +29,10 @@ Add a chart-domain `CoarseThreePointDrawingSession` with an explicit state union
 
 ```ts
 type ThreePointState =
-  | { phase: 'idle' }
-  | { phase: 'placing_p1'; p1: DrawingPoint }
-  | { phase: 'placing_p2'; p1: DrawingPoint; p2: DrawingPoint }
-  | { phase: 'placing_p3'; p1: DrawingPoint; p2: DrawingPoint; p3: DrawingPoint }
+  | { phase: "idle" }
+  | { phase: "placing_p1"; p1: DrawingPoint }
+  | { phase: "placing_p2"; p1: DrawingPoint; p2: DrawingPoint }
+  | { phase: "placing_p3"; p1: DrawingPoint; p2: DrawingPoint; p3: DrawingPoint };
 ```
 
 Expose `seed(p1)`, `moveActiveAnchor(point)`, `confirm()`, `cancel()`, `state`, and `activePoint`. Keep confirm transitions in a pure decision function, with a typed map → decide → effect pipeline where it makes the three stage order clear. Use ports for default anchor calculation, immediate preview, scheduled drag preview, preview cleanup, and completion. The session must not import React, DOM, or Lightweight Charts.

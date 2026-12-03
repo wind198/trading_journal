@@ -23,7 +23,7 @@ const placeTwoPointDrawing = pipe(
   mapTwoPointTap,
   decideTwoPointPlacement,
   effect(applyTwoPointPlacement),
-)
+);
 ```
 
 `pipe` is synchronous and preserves declaration order. A thrown error propagates unchanged and later stages do not run. `effect` runs a `void` callback and passes its input onward; it does not provide rollback or catch errors. The initial helper accepts three stages because that is the concrete workflow under evaluation. Add other arities or operators only when another real workflow needs them.
@@ -32,14 +32,14 @@ Suggested shape (illustrative, not a required API):
 
 ```ts
 type TwoPointPlacement =
-  | { kind: 'start'; p1: DrawingPoint }
-  | { kind: 'complete'; p1: DrawingPoint; p2: DrawingPoint }
-  | { kind: 'ignore' }
+  | { kind: "start"; p1: DrawingPoint }
+  | { kind: "complete"; p1: DrawingPoint; p2: DrawingPoint }
+  | { kind: "ignore" };
 
 function decideTwoPointTap(
   currentP1: DrawingPoint | null,
   mappedPoint: DrawingPoint | null,
-): TwoPointPlacement
+): TwoPointPlacement;
 ```
 
 The effect stage sets draft and preview for `start`; clears draft and invokes the existing completion callback with the active tool for `complete`; and does nothing for `ignore`. Keep the existing callback contract, shape geometry, and persistence path.

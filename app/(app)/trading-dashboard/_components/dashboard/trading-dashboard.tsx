@@ -1,5 +1,5 @@
-import { TradingWorkspace } from '../workspace/trading-workspace'
+import { TradingWorkspace } from "../workspace/trading-workspace";
 
 export function TradingDashboard() {
-  return <TradingWorkspace />
+  return <TradingWorkspace />;
 }

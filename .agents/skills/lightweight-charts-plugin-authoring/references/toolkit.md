@@ -32,7 +32,7 @@ Read: `stacked-bars-series/src/renderer.ts` (short), `hlc-area-series/src/render
 ### `custom-series/visible-bars` — `forEachVisibleBar`, `mapVisibleBars`, `extendRange`, `visibleSegments`, `whitespaceGapCheck`, `barCoordinate`, `getConflationFactor`, `GapCheck`, `AcceptedInput`
 
 - `forEachVisibleBar(data, fn)` / `mapVisibleBars(data, fn)` visit only
-  `data.visibleRange`; `fn` receives the bar and its *absolute* index into
+  `data.visibleRange`; `fn` receives the bar and its _absolute_ index into
   `data.bars`, which is what per-index option lookups use.
 - `extendRange(range, length, by = 1)` widens a range by `by` bars each side,
   clamped, so a line's first and last segments leave the pane.
@@ -42,7 +42,7 @@ Read: `stacked-bars-series/src/renderer.ts` (short), `hlc-area-series/src/render
   indices — so without a predicate the range is one run.
 - `whitespaceGapCheck(readInput, logicalIndex, isWhitespace)` builds that
   predicate from the series' accepted input. Its `GapCheck(left, right,
-  minGap = 1)` is true when the *contiguous* whitespace between two drawn
+minGap = 1)` is true when the _contiguous_ whitespace between two drawn
   bars is at least `minGap` logical indices long. Renderers pass
   `getConflationFactor(data)` as `minGap`.
 - `barCoordinate(bar, anchor, barSpacing)` reconstructs a media `x` for a bar
@@ -60,16 +60,16 @@ plain `ICustomSeriesPaneView` cannot:
 - **Read options in `priceValueBuilder`.** The chart calls the builder at
   `setData`, before any `update(data, options)`, so a plain view has only its
   defaults there. `createOptionsAwareSeries(chart, createView, defaults,
-  options, priceOptions, paneIndex?)` passes `createView` an options getter
+options, priceOptions, paneIndex?)` passes `createView` an options getter
   bound to the real series, and re-ingests the retained data whenever one of
   `priceOptions` changes through `applyOptions`. Use it whenever an option
-  changes what a value *means* — a base, percent mode, a scale mode.
+  changes what a value _means_ — a base, percent mode, a scale mode.
 - **Know its own whitespace.** The wrapper retains a copy of the accepted
   input (the host's `data()` exposes fulfilled points only) as an
   `AcceptedInput`: a chronological array plus a `revision`, kept sorted
   incrementally so a streaming `update` is a binary insert.
   `createWhitespaceSeries(chart, createView, defaults, options,
-  priceOptions?, paneIndex?)` builds on it and hands `createView` a ready
+priceOptions?, paneIndex?)` builds on it and hands `createView` a ready
   `GapCheck` plus the options getter.
 
 The returned API keeps its identity in chart events; `setData`, `update`,
@@ -83,7 +83,7 @@ Read: `stacked-area-series/src/stacked-area-series.ts` (both concerns),
 Running totals of a values array; the band boundaries of a stack drawn from
 a `base` (negative values fold back towards it, so bands never overlap); and
 `[min, max, total]` for `priceValueBuilder`, where min and max are taken over
-the running totals *and* the base so a stack with negatives stays in view.
+the running totals _and_ the base so a stack with negatives stays in view.
 
 Read: `stacked-area-series/src/stacked-area-series.ts`, `stacked-bars-series/src/stack.ts`.
 
@@ -139,13 +139,13 @@ All return bitmap-space `{ position, length }` (`BitmapPositionLength`, from
 `dimensions/common`), computed the way the chart's own renderers do so a
 plugin lines up with built-in series at every device pixel ratio.
 
-| Module | Export | Use |
-| --- | --- | --- |
-| `dimensions/positions` | `positionsLine(centre, pixelRatio, width)`, `positionsBox(a, b, pixelRatio)` | a crisp line of a given CSS width; a box between two coordinates |
-| `dimensions/columns` | `calculateColumnPositions(items, barSpacing, pixelRatio)`, `…InPlace` | evenly spaced columns with the histogram's gap; items may carry `time` (logical index) so a gap is not bridged |
-| `dimensions/candles` | `candlestickWidth(barSpacing, pixelRatio)` | the body width the built-in candlestick uses |
-| `dimensions/full-width` | `fullBarWidth(x, halfSpacing, pixelRatio)` | a bar filling its whole slot |
-| `dimensions/crosshair-width` | `gridAndCrosshairMediaWidth`, `gridAndCrosshairBitmapWidth` | line widths matching the grid |
+| Module                       | Export                                                                       | Use                                                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `dimensions/positions`       | `positionsLine(centre, pixelRatio, width)`, `positionsBox(a, b, pixelRatio)` | a crisp line of a given CSS width; a box between two coordinates                                               |
+| `dimensions/columns`         | `calculateColumnPositions(items, barSpacing, pixelRatio)`, `…InPlace`        | evenly spaced columns with the histogram's gap; items may carry `time` (logical index) so a gap is not bridged |
+| `dimensions/candles`         | `candlestickWidth(barSpacing, pixelRatio)`                                   | the body width the built-in candlestick uses                                                                   |
+| `dimensions/full-width`      | `fullBarWidth(x, halfSpacing, pixelRatio)`                                   | a bar filling its whole slot                                                                                   |
+| `dimensions/crosshair-width` | `gridAndCrosshairMediaWidth`, `gridAndCrosshairBitmapWidth`                  | line widths matching the grid                                                                                  |
 
 Read: `rounded-candles-series/src/renderer.ts`, `pretty-histogram-series/src/renderer.ts`.
 
@@ -166,11 +166,11 @@ Read: `vertical-line/src/vertical-line.ts`.
 
 ## General
 
-| Module | Export | Use |
-| --- | --- | --- |
-| `assertions` | `ensureDefined`, `ensureNotNull` | narrow or throw, for state that must exist after attach |
-| `delegate` | `Delegate`, `ISubscription` | a small subscribe/fire event; expose the `ISubscription` half publicly |
-| `time` | `convertTime`, `convertTimeUTC`, `displayTime`, `formattedDateAndTime` | `Time` (string, business day, timestamp) to a number or display string |
-| `closest-index` | `ClosestTimeIndexFinder` | cached binary search for the index at or after a time |
-| `min-max-in-range` | `UpperLowerInRange` | cached extremes over a range, for autoscale providers |
-| `simple-clone` | `cloneReadonly` | deep clone that drops readonly-ness, for option defaults |
+| Module             | Export                                                                 | Use                                                                    |
+| ------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `assertions`       | `ensureDefined`, `ensureNotNull`                                       | narrow or throw, for state that must exist after attach                |
+| `delegate`         | `Delegate`, `ISubscription`                                            | a small subscribe/fire event; expose the `ISubscription` half publicly |
+| `time`             | `convertTime`, `convertTimeUTC`, `displayTime`, `formattedDateAndTime` | `Time` (string, business day, timestamp) to a number or display string |
+| `closest-index`    | `ClosestTimeIndexFinder`                                               | cached binary search for the index at or after a time                  |
+| `min-max-in-range` | `UpperLowerInRange`                                                    | cached extremes over a range, for autoscale providers                  |
+| `simple-clone`     | `cloneReadonly`                                                        | deep clone that drops readonly-ness, for option defaults               |

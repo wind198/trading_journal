@@ -9,36 +9,36 @@ contract is what any plugin would need to be listed.
 
 ## `package.json`
 
-| Field | Rule | Why |
-| --- | --- | --- |
-| `name` | starts with `lwc-plugin-` (unscoped), or `@tradingview/lwc-plugin-` for an official package | the unscoped remainder is the catalog's URL segment and the entry file name |
-| `version` | valid semver | the release script compares it with npm |
-| `description` | non-empty | shown on the catalog card |
-| `license` | non-empty SPDX id | shown on the detail page |
-| `publishConfig.access` | `"public"` | scoped packages default to restricted |
-| `peerDependencies.lightweight-charts` | a valid range, `^5.0.0` unless a 5.1 hook is required | the catalog shows "works with"; consumers install the library themselves |
-| `keywords` | includes `lightweight-charts-plugin` | how npm search and the registry find plugins |
-| `files` | `dist` (+ `CHANGELOG.md`, `NOTICE` for official) | ship built output only |
-| `exports` | `.` and `./standalone`, each with `types` + `default` | the standalone build inlines everything but the library, for CDN import maps |
-| `lwcPlugin` | see below | the catalog's curated metadata |
-| `repository.directory` | must equal the package's real path in the repo | the "source" link and the catalog read it |
+| Field                                 | Rule                                                                                        | Why                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `name`                                | starts with `lwc-plugin-` (unscoped), or `@tradingview/lwc-plugin-` for an official package | the unscoped remainder is the catalog's URL segment and the entry file name  |
+| `version`                             | valid semver                                                                                | the release script compares it with npm                                      |
+| `description`                         | non-empty                                                                                   | shown on the catalog card                                                    |
+| `license`                             | non-empty SPDX id                                                                           | shown on the detail page                                                     |
+| `publishConfig.access`                | `"public"`                                                                                  | scoped packages default to restricted                                        |
+| `peerDependencies.lightweight-charts` | a valid range, `^5.0.0` unless a 5.1 hook is required                                       | the catalog shows "works with"; consumers install the library themselves     |
+| `keywords`                            | includes `lightweight-charts-plugin`                                                        | how npm search and the registry find plugins                                 |
+| `files`                               | `dist` (+ `CHANGELOG.md`, `NOTICE` for official)                                            | ship built output only                                                       |
+| `exports`                             | `.` and `./standalone`, each with `types` + `default`                                       | the standalone build inlines everything but the library, for CDN import maps |
+| `lwcPlugin`                           | see below                                                                                   | the catalog's curated metadata                                               |
+| `repository.directory`                | must equal the package's real path in the repo                                              | the "source" link and the catalog read it                                    |
 
 ## The `lwcPlugin` block
 
 Validated against `scripts/plugins/lwc-plugin-metadata.schema.json`;
 unknown keys are errors.
 
-| Key | Required | Values |
-| --- | --- | --- |
-| `title` | yes | display name |
-| `category` | yes | `custom-series` \| `series-primitive` \| `pane-primitive` |
-| `lifecycle` | yes | `current` \| `legacy` \| `deprecated` \| `experimental` |
-| `origin` | yes | `official` \| `community` (workspace packages must be `official`) |
-| `demo` | yes | package-relative path of the dev demo page; the file must exist |
-| `author` | no | display name |
-| `preview` | no | package-relative path of the catalog preview page; must exist if declared |
-| `previewHeight` | no | integer ≥ 200, CSS px for the preview frame (default 330); only with `preview` |
-| `tags` | no | search terms |
+| Key             | Required | Values                                                                         |
+| --------------- | -------- | ------------------------------------------------------------------------------ |
+| `title`         | yes      | display name                                                                   |
+| `category`      | yes      | `custom-series` \| `series-primitive` \| `pane-primitive`                      |
+| `lifecycle`     | yes      | `current` \| `legacy` \| `deprecated` \| `experimental`                        |
+| `origin`        | yes      | `official` \| `community` (workspace packages must be `official`)              |
+| `demo`          | yes      | package-relative path of the dev demo page; the file must exist                |
+| `author`        | no       | display name                                                                   |
+| `preview`       | no       | package-relative path of the catalog preview page; must exist if declared      |
+| `previewHeight` | no       | integer ≥ 200, CSS px for the preview frame (default 330); only with `preview` |
+| `tags`          | no       | search terms                                                                   |
 
 ## Two pages, not one
 

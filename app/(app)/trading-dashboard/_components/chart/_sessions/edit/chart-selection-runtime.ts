@@ -1,12 +1,12 @@
-import type { ChartHandle } from '../../price-chart-handle'
-import { DrawingSelectionSession } from './drawing-selection-session'
+import type { ChartHandle } from "../../price-chart-handle";
+import { DrawingSelectionSession } from "./drawing-selection-session";
 
 export type ChartSelectionRuntimePorts = {
-  handle: ChartHandle
-  syncHitGeometry: () => void
-  select: (id: string | null) => void
-  editLabel: (id: string) => void
-}
+  handle: ChartHandle;
+  syncHitGeometry: () => void;
+  select: (id: string | null) => void;
+  editLabel: (id: string) => void;
+};
 
 /** Owns selection/label-edit gesture session. */
 export function createChartSelectionRuntime(
@@ -18,11 +18,11 @@ export function createChartSelectionRuntime(
     gesture.doubleTapMs,
     gesture.doubleTapPx,
     gesture.tapThresholdPx,
-  )
+  );
 
   return {
     get activePointerId() {
-      return session.activePointerId
+      return session.activePointerId;
     },
     pointerDown: (event: PointerEvent) => session.pointerDown(event),
     pointerUp: (event: PointerEvent) => session.pointerUp(event),
@@ -36,7 +36,7 @@ export function createChartSelectionRuntime(
     reset: () => session.reset(),
     resetPointer: () => session.resetPointer(),
     dispose: () => session.dispose(),
-  }
+  };
 }
 
-export type ChartSelectionRuntime = ReturnType<typeof createChartSelectionRuntime>
+export type ChartSelectionRuntime = ReturnType<typeof createChartSelectionRuntime>;

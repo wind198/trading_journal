@@ -1,8 +1,8 @@
-import React from 'react';
-import OverPack from 'rc-scroll-anim/lib/ScrollOverPack';
-import QueueAnim from 'rc-queue-anim';
-import { Carousel as AntCarousel, Row, Col } from 'antd';
-import { getChildrenToRender } from './utils';
+import React from "react";
+import OverPack from "rc-scroll-anim/lib/ScrollOverPack";
+import QueueAnim from "rc-queue-anim";
+import { Carousel as AntCarousel, Row, Col } from "antd";
+import { getChildrenToRender } from "./utils";
 
 class Feature8 extends React.PureComponent {
   constructor(props) {
@@ -28,17 +28,9 @@ class Feature8 extends React.PureComponent {
     const { current } = this.state;
     const { Carousel, childWrapper: buttonWrapper } = dataSource;
     const { children: carouselChild, wrapper, ...carouselProps } = Carousel;
-    const {
-      titleWrapper,
-      children: childWrapper,
-      ...childrenProps
-    } = carouselChild;
+    const { titleWrapper, children: childWrapper, ...childrenProps } = carouselChild;
 
-    const {
-      barWrapper,
-      title: titleChild,
-      ...titleWrapperProps
-    } = titleWrapper;
+    const { barWrapper, title: titleChild, ...titleWrapperProps } = titleWrapper;
     const titleToRender = [];
 
     const childrenToRender = childWrapper.map((item, ii) => {
@@ -51,14 +43,10 @@ class Feature8 extends React.PureComponent {
             onClick={(e) => {
               this.onTitleClick(e, ii);
             }}
-            className={
-              ii === current
-                ? `${title.className || ''} active`
-                : title.className
-            }
+            className={ii === current ? `${title.className || ""} active` : title.className}
           >
             {title.children}
-          </div>
+          </div>,
         );
       }
       const childrenItem = childRow.map(($item, i) => {
@@ -66,9 +54,7 @@ class Feature8 extends React.PureComponent {
         const { ...childProps } = colChild;
         return (
           <Col {...colProps} key={i.toString()}>
-            <div {...childProps}>
-              {colChild.children.map(getChildrenToRender)}
-            </div>
+            <div {...childProps}>{colChild.children.map(getChildrenToRender)}</div>
             {arrow && (
               <div {...arrow}>
                 <img src={arrow.children} alt="img" />
@@ -80,12 +66,7 @@ class Feature8 extends React.PureComponent {
 
       return (
         <div key={ii.toString()}>
-          <QueueAnim
-            component={Row}
-            type="bottom"
-            componentProps={{ type: 'flex' }}
-            {...rowProps}
-          >
+          <QueueAnim component={Row} type="bottom" componentProps={{ type: "flex" }} {...rowProps}>
             {childrenItem}
           </QueueAnim>
         </div>
@@ -93,12 +74,7 @@ class Feature8 extends React.PureComponent {
     });
 
     return (
-      <QueueAnim
-        key="queue"
-        type="bottom"
-        ref={this.carouselRef}
-        {...childrenProps}
-      >
+      <QueueAnim key="queue" type="bottom" ref={this.carouselRef} {...childrenProps}>
         {childWrapper.length > 1 && (
           <div {...titleWrapperProps} key="title">
             <div {...titleChild}>{titleToRender}</div>
@@ -125,12 +101,8 @@ class Feature8 extends React.PureComponent {
     return (
       <div {...props} {...dataSource.wrapper}>
         <div {...dataSource.page}>
-          <div {...dataSource.titleWrapper}>
-            {titleWrapper.children.map(getChildrenToRender)}
-          </div>
-          <OverPack {...dataSource.OverPack}>
-            {this.getChildrenToRender(dataSource)}
-          </OverPack>
+          <div {...dataSource.titleWrapper}>{titleWrapper.children.map(getChildrenToRender)}</div>
+          <OverPack {...dataSource.OverPack}>{this.getChildrenToRender(dataSource)}</OverPack>
         </div>
       </div>
     );

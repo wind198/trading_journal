@@ -1,4 +1,4 @@
-import type { CanvasRenderingTarget2D } from 'fancy-canvas'
+import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import type {
   IChartApi,
   ISeriesApi,
@@ -6,17 +6,17 @@ import type {
   SeriesAttachedParameter,
   SeriesType,
   Time,
-} from 'lightweight-charts'
+} from "lightweight-charts";
 import {
   CANDLE_OVERLAY_STACK,
   overlayMarkerGeometry,
-} from '../../../../../_lib/chart/candle-overlay-layout'
-import type { BaselineDojiEvent } from '../../../../../_lib/overlays/baseline-indicators'
-import { DOJI } from '../../../../../_lib/chart/price-chart-style'
+} from "../../../../../_lib/chart/candle-overlay-layout";
+import type { BaselineDojiEvent } from "../../../../../_lib/overlays/baseline-indicators";
+import { DOJI } from "../../../../../_lib/chart/price-chart-style";
 
-export type DojiOverlayEvent = BaselineDojiEvent
+export type DojiOverlayEvent = BaselineDojiEvent;
 
-type Marker = { cx: number; cy: number; size: number }
+type Marker = { cx: number; cy: number; size: number };
 
 class DojiOverlayRenderer {
   constructor(private markers: Marker[]) {}
@@ -24,54 +24,54 @@ class DojiOverlayRenderer {
   draw(target: CanvasRenderingTarget2D): void {
     target.useMediaCoordinateSpace(({ context }) => {
       for (const marker of this.markers) {
-        if (marker.size <= 0) continue
-        const h = marker.size / 2
-        const side = h * 0.75
-        context.beginPath()
-        context.moveTo(marker.cx, marker.cy - side)
-        context.lineTo(marker.cx + side, marker.cy)
-        context.lineTo(marker.cx, marker.cy + side)
-        context.lineTo(marker.cx - side, marker.cy)
-        context.closePath()
-        context.fillStyle = DOJI.fill
-        context.fill()
-        context.strokeStyle = DOJI.stroke
-        context.lineWidth = 1
-        context.stroke()
+        if (marker.size <= 0) continue;
+        const h = marker.size / 2;
+        const side = h * 0.75;
+        context.beginPath();
+        context.moveTo(marker.cx, marker.cy - side);
+        context.lineTo(marker.cx + side, marker.cy);
+        context.lineTo(marker.cx, marker.cy + side);
+        context.lineTo(marker.cx - side, marker.cy);
+        context.closePath();
+        context.fillStyle = DOJI.fill;
+        context.fill();
+        context.strokeStyle = DOJI.stroke;
+        context.lineWidth = 1;
+        context.stroke();
       }
-    })
+    });
   }
 }
 
 class DojiOverlayPaneView {
-  private rendererObj: DojiOverlayRenderer | null = null
+  private rendererObj: DojiOverlayRenderer | null = null;
 
   constructor(private source: DojiOverlayPrimitive) {}
 
-  zOrder(): 'top' {
-    return 'top'
+  zOrder(): "top" {
+    return "top";
   }
 
   renderer(): DojiOverlayRenderer | null {
-    return this.rendererObj
+    return this.rendererObj;
   }
 
   update(): void {
-    const chart = this.source.chart
-    const series = this.source.series
+    const chart = this.source.chart;
+    const series = this.source.series;
     if (!chart || !series) {
-      this.rendererObj = null
-      return
+      this.rendererObj = null;
+      return;
     }
 
-    const spacing = chart.timeScale().options().barSpacing
-    const markers: Marker[] = []
+    const spacing = chart.timeScale().options().barSpacing;
+    const markers: Marker[] = [];
 
     for (const event of this.source.events) {
-      const x = chart.timeScale().timeToCoordinate(event.time as Time)
-      const yHigh = series.priceToCoordinate(event.srcHigh)
-      const yLow = series.priceToCoordinate(event.srcLow)
-      if (x == null || yHigh == null || yLow == null) continue
+      const x = chart.timeScale().timeToCoordinate(event.time as Time);
+      const yHigh = series.priceToCoordinate(event.srcHigh);
+      const yLow = series.priceToCoordinate(event.srcLow);
+      if (x == null || yHigh == null || yLow == null) continue;
 
       const { cx, cy, size } = overlayMarkerGeometry(
         Number(x),
@@ -80,44 +80,44 @@ class DojiOverlayPaneView {
         Number(yHigh),
         Number(yLow),
         true,
-      )
-      markers.push({ cx, cy, size })
+      );
+      markers.push({ cx, cy, size });
     }
 
-    this.rendererObj = markers.length > 0 ? new DojiOverlayRenderer(markers) : null
+    this.rendererObj = markers.length > 0 ? new DojiOverlayRenderer(markers) : null;
   }
 }
 
 export class DojiOverlayPrimitive implements ISeriesPrimitive<Time> {
-  chart: IChartApi | null = null
-  series: ISeriesApi<SeriesType, Time> | null = null
-  events: readonly DojiOverlayEvent[] = []
-  private requestUpdate: (() => void) | null = null
-  private readonly paneView = new DojiOverlayPaneView(this)
-  private readonly views = [this.paneView]
+  chart: IChartApi | null = null;
+  series: ISeriesApi<SeriesType, Time> | null = null;
+  events: readonly DojiOverlayEvent[] = [];
+  private requestUpdate: (() => void) | null = null;
+  private readonly paneView = new DojiOverlayPaneView(this);
+  private readonly views = [this.paneView];
 
   setEvents(events: readonly DojiOverlayEvent[]): void {
-    this.events = events
-    this.requestUpdate?.()
+    this.events = events;
+    this.requestUpdate?.();
   }
 
   attached(param: SeriesAttachedParameter<Time, SeriesType>): void {
-    this.chart = param.chart
-    this.series = param.series
-    this.requestUpdate = param.requestUpdate
+    this.chart = param.chart;
+    this.series = param.series;
+    this.requestUpdate = param.requestUpdate;
   }
 
   detached(): void {
-    this.chart = null
-    this.series = null
-    this.requestUpdate = null
+    this.chart = null;
+    this.series = null;
+    this.requestUpdate = null;
   }
 
   updateAllViews(): void {
-    this.paneView.update()
+    this.paneView.update();
   }
 
   paneViews(): readonly DojiOverlayPaneView[] {
-    return this.views
+    return this.views;
   }
 }

@@ -9,4 +9,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 <!-- END:nextjs-agent-rules -->
 
 ## UI/UX changes
+
 Read .agents/skills/ui-ux-orchestrator/SKILL.md and docs/ui-design-system.md before modifying presentation. Follow existing frontend architecture and library-first rules. Preserve trading behavior and chart runtime unless explicitly in scope.

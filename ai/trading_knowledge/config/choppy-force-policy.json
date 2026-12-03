@@ -1,10 +1,6 @@
 {
   "version": "0.1.0",
-  "windows": [
-    5,
-    10,
-    20
-  ],
+  "windows": [5, 10, 20],
   "intensityHistory": 100,
   "balanceMax": 0.2,
   "dominanceMin": 0.35,

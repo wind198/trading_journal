@@ -1,1 +1,1 @@
-export * from '@/lib/market-indicators/volume-profile'
+export * from "@/lib/market-indicators/volume-profile";

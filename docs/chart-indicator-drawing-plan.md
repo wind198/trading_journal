@@ -8,13 +8,13 @@ This is a structural refactor. The overlays' appearance, visibility, data calcul
 
 ## Current boundaries
 
-| Primitive | Lightweight Charts attachment | Inputs | Proposed home |
-| --- | --- | --- | --- |
-| `force-overlay-primitive.ts` | Price series | Force events | `indicators/force/` |
-| `engulfing-overlay-primitive.ts` | Price series | Engulfing events | `indicators/engulfing/` |
-| `peak-overlay-primitive.ts` | Price series | Peak events and bars | `indicators/peaks/` |
-| `volume-profile-primitive.ts` | Price series | Profile and bars | `indicators/volume-profile/` |
-| `session-vertical-lines-primitive.ts` | Chart pane 0 | Bars and visible logical range | `indicators/session-grid/` |
+| Primitive                             | Lightweight Charts attachment | Inputs                         | Proposed home                |
+| ------------------------------------- | ----------------------------- | ------------------------------ | ---------------------------- |
+| `force-overlay-primitive.ts`          | Price series                  | Force events                   | `indicators/force/`          |
+| `engulfing-overlay-primitive.ts`      | Price series                  | Engulfing events               | `indicators/engulfing/`      |
+| `peak-overlay-primitive.ts`           | Price series                  | Peak events and bars           | `indicators/peaks/`          |
+| `volume-profile-primitive.ts`         | Price series                  | Profile and bars               | `indicators/volume-profile/` |
+| `session-vertical-lines-primitive.ts` | Chart pane 0                  | Bars and visible logical range | `indicators/session-grid/`   |
 
 Session lines are a chart time guide rather than a computed indicator. They belong in this migration because they are the remaining pane primitive in `primitives/`; keep the `session-grid` name explicit.
 
@@ -64,16 +64,16 @@ app/(app)/trading-dashboard/
 
 ### File ownership after refactor
 
-| File | Owns | Public surface used outside its folder |
-| --- | --- | --- |
-| `indicators/<name>/<name>-indicator.ts` | Indicator-specific behavior: input updates, visibility, and supported interaction/configuration rules; delegates painting to its primitive | Indicator class used by `indicator-layer.ts` |
-| `indicators/force/force-overlay-primitive.ts` | Force event type, marker layout, pane view, canvas renderer, primitive lifecycle | `ForceOverlayEvent` for chart props; primitive used by its indicator |
-| `indicators/engulfing/engulfing-overlay-primitive.ts` | Engulfing event type, marker layout, pane view, canvas renderer, primitive lifecycle | `EngulfingOverlayEvent` for chart props; primitive used by its indicator |
-| `indicators/peaks/peak-overlay-primitive.ts` | Peak event type, bar-to-marker layout, pane view, canvas renderer, primitive lifecycle | `PeakOverlayEvent` for chart props; primitive used by its indicator |
-| `indicators/volume-profile/volume-profile-primitive.ts` | Profile-to-canvas layout, pane view, canvas renderer, primitive lifecycle | Primitive used by its indicator |
-| `indicators/session-grid/session-vertical-lines-primitive.ts` | Session-line layout, pane view, canvas renderer, pane primitive lifecycle, range listener | Primitive used by its indicator |
-| `indicators/indicator-layer.ts` | Creation order, conditional attachment, input forwarding and teardown of indicator classes | One `IndicatorLayer` interface/factory used by the chart handle and React effects |
-| `_sessions/create/`, `_sessions/edit/`, `_sessions/configure/` | Active state, transitions, cancellation and commit for indicator interactions, using the existing session pattern | Session contracts called by the mediator/React UI |
+| File                                                           | Owns                                                                                                                                       | Public surface used outside its folder                                            |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `indicators/<name>/<name>-indicator.ts`                        | Indicator-specific behavior: input updates, visibility, and supported interaction/configuration rules; delegates painting to its primitive | Indicator class used by `indicator-layer.ts`                                      |
+| `indicators/force/force-overlay-primitive.ts`                  | Force event type, marker layout, pane view, canvas renderer, primitive lifecycle                                                           | `ForceOverlayEvent` for chart props; primitive used by its indicator              |
+| `indicators/engulfing/engulfing-overlay-primitive.ts`          | Engulfing event type, marker layout, pane view, canvas renderer, primitive lifecycle                                                       | `EngulfingOverlayEvent` for chart props; primitive used by its indicator          |
+| `indicators/peaks/peak-overlay-primitive.ts`                   | Peak event type, bar-to-marker layout, pane view, canvas renderer, primitive lifecycle                                                     | `PeakOverlayEvent` for chart props; primitive used by its indicator               |
+| `indicators/volume-profile/volume-profile-primitive.ts`        | Profile-to-canvas layout, pane view, canvas renderer, primitive lifecycle                                                                  | Primitive used by its indicator                                                   |
+| `indicators/session-grid/session-vertical-lines-primitive.ts`  | Session-line layout, pane view, canvas renderer, pane primitive lifecycle, range listener                                                  | Primitive used by its indicator                                                   |
+| `indicators/indicator-layer.ts`                                | Creation order, conditional attachment, input forwarding and teardown of indicator classes                                                 | One `IndicatorLayer` interface/factory used by the chart handle and React effects |
+| `_sessions/create/`, `_sessions/edit/`, `_sessions/configure/` | Active state, transitions, cancellation and commit for indicator interactions, using the existing session pattern                          | Session contracts called by the mediator/React UI                                 |
 
 Keep the private renderer and pane-view classes in each primitive file initially, as they are today. If volume-profile layout warrants a separate file, name it `volume-profile-layout.ts` within the same folder; it should convert chart inputs to drawable geometry and contain no chart attachment or React state. The same rule applies to any later extracted layout helper. Shared candle marker layout stays in `_lib/chart/candle-overlay-layout` while force and engulfing both use it.
 
@@ -81,13 +81,13 @@ Keep the private renderer and pane-view classes in each primitive file initially
 
 Follow the same split as `_components/objects/` and `_sessions/`: each indicator folder owns its behavior class and any indicator-specific creation, hit-test, edit, or configuration policy. A shared session owns the active interaction state and calls those policies through a small port. The chart interaction mediator routes events to the active session; it does not implement indicator geometry or settings rules. Keep persistence and React form rendering outside the behavior and session classes.
 
-| Indicator | Current interaction | Session integration to plan for |
-| --- | --- | --- |
-| Force | Data-driven overlay | Configuration session if visibility/style controls are introduced; no pointer creation/edit session now |
-| Engulfing | Data-driven overlay | Configuration session if visibility/style controls are introduced; no pointer creation/edit session now |
-| Peaks | Data-driven overlay with tuning controls | Move unsaved tuning draft/apply/cancel state into `_sessions/configure/`; peak behavior owns validation/defaults and how applied settings affect its drawing |
-| Volume profile | Data-driven overlay | Configuration session for any existing or future display settings; creation/edit session only if the product supports an anchored profile |
-| Session grid | Chart time guide | Configuration session for visibility/style if exposed; no pointer creation/edit session now |
+| Indicator      | Current interaction                      | Session integration to plan for                                                                                                                              |
+| -------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Force          | Data-driven overlay                      | Configuration session if visibility/style controls are introduced; no pointer creation/edit session now                                                      |
+| Engulfing      | Data-driven overlay                      | Configuration session if visibility/style controls are introduced; no pointer creation/edit session now                                                      |
+| Peaks          | Data-driven overlay with tuning controls | Move unsaved tuning draft/apply/cancel state into `_sessions/configure/`; peak behavior owns validation/defaults and how applied settings affect its drawing |
+| Volume profile | Data-driven overlay                      | Configuration session for any existing or future display settings; creation/edit session only if the product supports an anchored profile                    |
+| Session grid   | Chart time guide                         | Configuration session for visibility/style if exposed; no pointer creation/edit session now                                                                  |
 
 Do not create inert creation or edit classes for data-driven indicators. When an indicator gains a user-placed or editable form, add its policy beside that indicator (for example `<name>-creation-behavior.ts` or `<name>-edit-behavior.ts`) and register it with the appropriate `_sessions/create/` or `_sessions/edit/` coordinator. The coordinator owns pointer capture, cancellation and commit; the indicator owns placement, hit testing, geometry changes, and valid settings. This keeps future indicator interactions as scoped as the object behaviors.
 

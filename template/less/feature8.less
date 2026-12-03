@@ -16,7 +16,6 @@
   }
 
   &-title {
-
     &-wrapper {
       text-align: center;
       margin-bottom: 40px;
@@ -44,7 +43,7 @@
     &-block {
       display: inline-block;
       color: fade(@text-color, 45);
-      transition: color .45s;
+      transition: color 0.45s;
       padding: 0 40px;
       position: relative;
       cursor: pointer;
@@ -56,7 +55,7 @@
 
       &::before {
         display: block;
-        content: '';
+        content: "";
         width: 1px;
         height: 70%;
         position: absolute;
@@ -103,7 +102,9 @@
       border-radius: 6px;
 
       height: 100%;
-      transition: box-shadow @animate-duration @ease-in-out, background @animate-duration @ease-in-out;
+      transition:
+        box-shadow @animate-duration @ease-in-out,
+        background @animate-duration @ease-in-out;
 
       &:hover {
         background-color: #f6f9ff;
@@ -161,7 +162,10 @@
       background-color: #3c89f6;
       background-image: linear-gradient(135deg, #82b5ff 0%, #3c89f6 100%);
       box-shadow: 0 9px 22px fade(#5f9bf1, 35);
-      transition: color .45s @ease-in-out, box-shadow .45s @ease-in-out, transform .45s @ease-in-out;
+      transition:
+        color 0.45s @ease-in-out,
+        box-shadow 0.45s @ease-in-out,
+        transform 0.45s @ease-in-out;
       will-change: transform, box-shadow;
       &:hover {
         transform: translateY(-5px);

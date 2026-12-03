@@ -1,1 +1,1 @@
-export * from '@/lib/market-indicators/force-candles'
+export * from "@/lib/market-indicators/force-candles";

@@ -33,9 +33,9 @@ $defs:
         type: string
         format: uuid
       result:
-        $ref: '#/$defs/AckResult'
+        $ref: "#/$defs/AckResult"
       state:
-        $ref: '#/$defs/OrderLifecycleState'
+        $ref: "#/$defs/OrderLifecycleState"
       reason:
         type: string
       calculated_volume_lots:

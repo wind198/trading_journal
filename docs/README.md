@@ -13,12 +13,12 @@ Google sign-in also needs the provider and redirect URLs in the Supabase dashboa
 
 ## Docs
 
-| Doc | What it answers |
-| --- | --- |
+| Doc                                  | What it answers                          |
+| ------------------------------------ | ---------------------------------------- |
 | [architecture.md](./architecture.md) | Parts of the system and how they connect |
-| [development.md](./development.md) | Local setup, commands, tests |
-| [deployment.md](./deployment.md) | Hosting, env, cron |
-| [conventions.md](./conventions.md) | Layout, naming, where docs go |
-| [adr/](./adr/README.md) | Decisions already made |
+| [development.md](./development.md)   | Local setup, commands, tests             |
+| [deployment.md](./deployment.md)     | Hosting, env, cron                       |
+| [conventions.md](./conventions.md)   | Layout, naming, where docs go            |
+| [adr/](./adr/README.md)              | Decisions already made                   |
 
 Feature docs stay next to the code. Example: [trade entry checklist](../lib/trade-entry/docs/trade_enter_form.md).

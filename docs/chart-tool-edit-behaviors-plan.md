@@ -12,33 +12,33 @@ This plan changes editing only. The existing fine and coarse placement sessions 
 
 ## Ownership and contract
 
-| Owner | Responsibility |
-| --- | --- |
-| `PriceChartInteractionMediator` | Register and remove chart and DOM listeners; forward pointer events |
-| `DrawingEditCoordinator` | Ask tool behaviors for an edit, own the single active session and pointer ID, capture/release, interaction lock, and exactly one end callback |
-| Tool edit behavior | Determine whether its selected drawing can be edited at the pointer location; create a session that owns its tool-specific geometry and state |
-| Tool edit session | Map each valid drawing point to a proposed change; retain the latest geometry needed by the next move |
-| Composition root | Construct tool behaviors with primitive adapters and live data/callback ports; specify explicit hit priority |
+| Owner                           | Responsibility                                                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PriceChartInteractionMediator` | Register and remove chart and DOM listeners; forward pointer events                                                                           |
+| `DrawingEditCoordinator`        | Ask tool behaviors for an edit, own the single active session and pointer ID, capture/release, interaction lock, and exactly one end callback |
+| Tool edit behavior              | Determine whether its selected drawing can be edited at the pointer location; create a session that owns its tool-specific geometry and state |
+| Tool edit session               | Map each valid drawing point to a proposed change; retain the latest geometry needed by the next move                                         |
+| Composition root                | Construct tool behaviors with primitive adapters and live data/callback ports; specify explicit hit priority                                  |
 
 Use a common contract for routing, with a discriminated change result so the coordinator does not need tool-specific callback branches:
 
 ```ts
 type EditChange =
-  | { kind: 'two-point'; id: string; p1: DrawingPoint; p2: DrawingPoint }
-  | { kind: 'polyline'; id: string; points: DrawingPoint[] }
+  | { kind: "two-point"; id: string; p1: DrawingPoint; p2: DrawingPoint }
+  | { kind: "polyline"; id: string; points: DrawingPoint[] };
 
 interface ToolEditSession {
-  readonly id: string
-  readonly changeKind: EditChange['kind']
-  move(point: DrawingPoint): EditChange | null
+  readonly id: string;
+  readonly changeKind: EditChange["kind"];
+  move(point: DrawingPoint): EditChange | null;
 }
 
 interface ToolEditBehavior {
   begin(input: {
-    selectedId: string
-    screen: ScreenPoint
-    chartPoint: DrawingPoint | null
-  }): ToolEditSession | null
+    selectedId: string;
+    screen: ScreenPoint;
+    chartPoint: DrawingPoint | null;
+  }): ToolEditSession | null;
 }
 ```
 
@@ -48,16 +48,16 @@ The contract may be refined while implementing the first tool, but every tool sh
 
 ## Tool rules to preserve
 
-| Tool | Edit rule | Special gesture |
-| --- | --- | --- |
-| Trendline | Move either anchor | None |
-| Rectangle | Move either anchor | None |
-| Fibonacci range | Move either anchor or translate both points from a body hit | Body hit must retain its current priority |
-| Warning circle | Move rim anchor; moving center translates rim by the same delta | Center and rim stay aligned |
-| Icon | Move its single point | Select on press, begin drag only after movement threshold |
-| Text anchor | Move its single point | Same press threshold as icon; label edit remains selection behavior |
-| Fibonacci extension | Move one vertex or translate all three points | Body hit starts whole-shape movement |
-| Polyline | Move a hit vertex | Preserve point order and unchanged vertices |
+| Tool                | Edit rule                                                       | Special gesture                                                     |
+| ------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Trendline           | Move either anchor                                              | None                                                                |
+| Rectangle           | Move either anchor                                              | None                                                                |
+| Fibonacci range     | Move either anchor or translate both points from a body hit     | Body hit must retain its current priority                           |
+| Warning circle      | Move rim anchor; moving center translates rim by the same delta | Center and rim stay aligned                                         |
+| Icon                | Move its single point                                           | Select on press, begin drag only after movement threshold           |
+| Text anchor         | Move its single point                                           | Same press threshold as icon; label edit remains selection behavior |
+| Fibonacci extension | Move one vertex or translate all three points                   | Body hit starts whole-shape movement                                |
+| Polyline            | Move a hit vertex                                               | Preserve point order and unchanged vertices                         |
 
 The icon/text threshold is a **pending press**, distinct from an active edit session. Put its selection and threshold handling in a shared press gesture collaborator or in the coordinator. The tool behaviors still decide which icon/text drawing is hit and create their own edit session when the threshold is crossed. Do not let each tool capture the same pointer independently.
 

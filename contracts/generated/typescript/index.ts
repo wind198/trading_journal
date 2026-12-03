@@ -1,2 +1,2 @@
 /** AUTO-GENERATED — do not edit. */
-export * from './models';
+export * from "./models";

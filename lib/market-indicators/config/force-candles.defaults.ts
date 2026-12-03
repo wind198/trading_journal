@@ -20,4 +20,4 @@ export const FORCE_CANDLES_DEFAULT = {
     directional_close: 0.15,
   },
   filters: { use_opposite_wick: true },
-}
+};

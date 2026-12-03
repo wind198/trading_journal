@@ -2,10 +2,7 @@
   "version": "0.1.0",
   "status": "uncalibrated",
   "symbol": "EURUSD",
-  "timeframes": [
-    "M3",
-    "M15"
-  ],
+  "timeframes": ["M3", "M15"],
   "atr": {
     "period": 14
   },
@@ -26,10 +23,7 @@
     "displacement": 26
   },
   "regression": {
-    "periods": [
-      20,
-      50
-    ]
+    "periods": [20, 50]
   },
   "thresholds": null,
   "percentileLookback": null,

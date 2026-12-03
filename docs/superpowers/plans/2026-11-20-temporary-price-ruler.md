@@ -29,6 +29,7 @@
 ### Task 1: Measurement model and formatting
 
 **Files:**
+
 - Create: `app/(app)/trading-dashboard/_components/chart/_components/objects/measure/price-measurement.ts`
 - Test: `app/(app)/trading-dashboard/_components/chart/_components/objects/measure/price-measurement.test.ts`
 
@@ -40,6 +41,7 @@
 ### Task 2: Measurement primitive and chart interaction
 
 **Files:**
+
 - Create: `app/(app)/trading-dashboard/_components/chart/_components/objects/measure/price-measurement-primitive.ts`
 - Modify: `app/(app)/trading-dashboard/_components/chart/price-chart-handle.ts`
 - Modify: `app/(app)/trading-dashboard/_components/chart/price-chart.tsx`
@@ -51,6 +53,7 @@
 ### Task 3: Expanded-pane toolbar integration
 
 **Files:**
+
 - Modify: `app/(app)/trading-dashboard/_components/dashboard/trading-dashboard.tsx`
 
 - [ ] Add the expanded-only `Ruler` button and ruler state.

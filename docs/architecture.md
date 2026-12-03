@@ -14,15 +14,15 @@ The trading dashboard does not use the journal chrome. Each pane loads its own l
 
 ## Routes
 
-| Path | Role |
-| --- | --- |
-| `/` | Send signed-in users to `/journal`, others to `/login` |
-| `/login` | Google sign-in. Email/password only when `NODE_ENV` is development |
-| `/auth/callback` | OAuth code exchange |
-| `/journal` | Trades |
-| `/journal/discipline` | Discipline checks |
-| `/journal/quotes` | Quotes |
-| `/trading-dashboard` | Full-screen chart panes |
+| Path                         | Role                                                                   |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `/`                          | Send signed-in users to `/journal`, others to `/login`                 |
+| `/login`                     | Google sign-in. Email/password only when `NODE_ENV` is development     |
+| `/auth/callback`             | OAuth code exchange                                                    |
+| `/journal`                   | Trades                                                                 |
+| `/journal/discipline`        | Discipline checks                                                      |
+| `/journal/quotes`            | Quotes                                                                 |
+| `/trading-dashboard`         | Full-screen chart panes                                                |
 | `/api/cron/discipline-daily` | Seed today's discipline rows. Bearer `CRON_SECRET`, not a user session |
 
 `proxy.ts` refreshes the Supabase session and blocks other pages when there is no session. `/api/*` is left to its own checks.
@@ -36,12 +36,12 @@ The trading dashboard does not use the journal chrome. Each pane loads its own l
 
 ## Code map
 
-| Area | Location |
-| --- | --- |
-| Routes | `app/` |
-| UI | `components/` |
-| Domain logic | `lib/` |
-| SQL | `migrations/` |
-| Project docs | `docs/` |
+| Area         | Location      |
+| ------------ | ------------- |
+| Routes       | `app/`        |
+| UI           | `components/` |
+| Domain logic | `lib/`        |
+| SQL          | `migrations/` |
+| Project docs | `docs/`       |
 
 Module docs, when they exist, live in that module's `docs/` folder. Current: [lib/trade-entry/docs/](../lib/trade-entry/docs/trade_enter_form.md).

@@ -55,13 +55,11 @@ Eight layers, in dependency order. Most bugs come from confusing one for another
 The conventions that catch people copying older snippets:
 
 ```ts
-import { createChart, CandlestickSeries, LineSeries } from 'lightweight-charts';
+import { createChart, CandlestickSeries, LineSeries } from "lightweight-charts";
 
-const chart = createChart(container, { /* ChartOptions */ });
-const candles = chart.addSeries(CandlestickSeries, { /* options */ });
-candles.setData([
-    { time: 1700000000, open: 1, high: 2, low: 0.5, close: 1.5 },
-]);
+const chart = createChart(container, {/* ChartOptions */});
+const candles = chart.addSeries(CandlestickSeries, {/* options */});
+candles.setData([{ time: 1700000000, open: 1, high: 2, low: 0.5, close: 1.5 }]);
 ```
 
 Key v5 changes versus older snippets:
@@ -77,55 +75,55 @@ When the task targets v5, show the v5 API directly — do not hedge by mixing in
 
 ## Triage (problem → API → avoid)
 
-| User asks about | First check | Answer with | Avoid |
-|---|---|---|---|
-| v5 series creation | package version + typings | `chart.addSeries(SeriesType, options)` | `addLineSeries` / `addCandlestickSeries` |
-| markers | `createSeriesMarkers` export | marker primitive + required `color` | `series.setMarkers` |
-| timezone | formatter need vs data semantics | `Intl.DateTimeFormat` in formatters | fake `timeScale.timezone` |
-| realtime updates | last-bar vs full replace | `series.update(point)` | `setData` on every tick |
-| panes | `paneIndex` + `chart.panes()` | v5 pane APIs, `pane.setHeight` | private widget / DOM hacks |
-| per-bar colors | data-point color fields | `color`/`borderColor`/`wickColor` on points | extra series / markers to recolor |
-| plugins | primitive vs custom series | scaffold/examples + public coordinate APIs | invented renderer names |
+| User asks about    | First check                      | Answer with                                 | Avoid                                    |
+| ------------------ | -------------------------------- | ------------------------------------------- | ---------------------------------------- |
+| v5 series creation | package version + typings        | `chart.addSeries(SeriesType, options)`      | `addLineSeries` / `addCandlestickSeries` |
+| markers            | `createSeriesMarkers` export     | marker primitive + required `color`         | `series.setMarkers`                      |
+| timezone           | formatter need vs data semantics | `Intl.DateTimeFormat` in formatters         | fake `timeScale.timezone`                |
+| realtime updates   | last-bar vs full replace         | `series.update(point)`                      | `setData` on every tick                  |
+| panes              | `paneIndex` + `chart.panes()`    | v5 pane APIs, `pane.setHeight`              | private widget / DOM hacks               |
+| per-bar colors     | data-point color fields          | `color`/`borderColor`/`wickColor` on points | extra series / markers to recolor        |
+| plugins            | primitive vs custom series       | scaffold/examples + public coordinate APIs  | invented renderer names                  |
 
 ### v4 → v5 replacement matrix
 
 Stale copy-pasted snippets are the most common failure. Map them directly:
 
-| Old or wrong | v5 replacement |
-|---|---|
-| `chart.addLineSeries(options)` | `chart.addSeries(LineSeries, options)` |
-| `chart.addCandlestickSeries(options)` | `chart.addSeries(CandlestickSeries, options)` |
-| `series.setMarkers(markers)` | `createSeriesMarkers(series, markers)` |
-| chart `watermark` option | `createTextWatermark(chart.panes()[0], options)` |
-| `createImageWatermark(pane, options)` | `createImageWatermark(pane, imageUrl, options)` |
-| `IPanePrimitivePaneRenderer` | `IPrimitivePaneRenderer` |
-| `timeScale: { timezone }` | label formatters using `Intl.DateTimeFormat` |
-| `time: Date.now()` (ms) | `time: Math.floor(Date.now() / 1000)` for `UTCTimestamp` |
+| Old or wrong                          | v5 replacement                                           |
+| ------------------------------------- | -------------------------------------------------------- |
+| `chart.addLineSeries(options)`        | `chart.addSeries(LineSeries, options)`                   |
+| `chart.addCandlestickSeries(options)` | `chart.addSeries(CandlestickSeries, options)`            |
+| `series.setMarkers(markers)`          | `createSeriesMarkers(series, markers)`                   |
+| chart `watermark` option              | `createTextWatermark(chart.panes()[0], options)`         |
+| `createImageWatermark(pane, options)` | `createImageWatermark(pane, imageUrl, options)`          |
+| `IPanePrimitivePaneRenderer`          | `IPrimitivePaneRenderer`                                 |
+| `timeScale: { timezone }`             | label formatters using `Intl.DateTimeFormat`             |
+| `time: Date.now()` (ms)               | `time: Math.floor(Date.now() / 1000)` for `UTCTimestamp` |
 
 ## Routing map (problem → where to look)
 
 Use local typings first. The repo paths below exist only in the upstream `lightweight-charts` checkout; in a consumer app, translate them to the installed package typings or official docs.
 
-| Task | Canonical sources |
-|---|---|
-| First chart / series | `website/docs/intro.mdx`, `website/tutorials/customization/` |
-| Time / range behavior | `website/docs/time-scale.md`, `website/docs/time-zones.md` |
-| Realtime / history | `website/tutorials/demos/realtime-updates.{mdx,js}`, `website/tutorials/demos/infinite-history.{mdx,js}` |
-| Whitespace / gaps | `website/tutorials/demos/whitespace.{mdx,js}` |
-| Price format / locale | `website/tutorials/customization/price-format.mdx`, `website/tutorials/demos/custom-locale.{mdx,js}` |
-| Two scales / inverted | `website/tutorials/how_to/two-price-scales.{mdx,js}`, `website/tutorials/how_to/inverted-price-scale.{mdx,js}` |
-| Panes / price + volume | `website/docs/panes.md`, `website/tutorials/how_to/panes.{mdx,js}`, `website/tutorials/how_to/price-and-volume.{mdx,js}` |
-| Markers / tooltips / legends | `website/tutorials/how_to/series-markers.{mdx,js}`, `website/tutorials/how_to/tooltips.mdx`, `website/tutorials/how_to/legends.mdx` |
-| Crosshair (programmatic) | `website/tutorials/how_to/set-crosshair-position*.js` |
-| Watermarks | `website/tutorials/how_to/watermark.mdx` |
-| Plugins / custom series / primitives | `website/docs/plugins/`, `plugin-examples/src/plugins/` |
-| Coordinate conversion / hit-testing | `dist/typings.d.ts` for `subscribeClick`, `coordinateToPrice`, `timeScale().coordinateToLogical` |
-| Non-time horizontal scales / options chart | `dist/typings.d.ts` for `createOptionsChart`, `createChartEx`, `IHorzScaleBehavior` |
-| Pixel-perfect rendering | `website/docs/plugins/pixel-perfect-rendering/` |
-| React / Vue / Web Components | `website/tutorials/react/`, `website/tutorials/vuejs/`, `website/tutorials/webcomponents/` |
-| SSR / script loading / bundlers | installed package `dist/` files, package `exports`, framework docs for client-only components |
-| iOS / Android wrappers | `website/docs/ios.md`, `website/docs/android.md` |
-| Version migration | `website/docs/migrations/from-v2-to-v3.md`, `from-v3-to-v4.md`, `from-v4-to-v5.md` |
+| Task                                       | Canonical sources                                                                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| First chart / series                       | `website/docs/intro.mdx`, `website/tutorials/customization/`                                                                        |
+| Time / range behavior                      | `website/docs/time-scale.md`, `website/docs/time-zones.md`                                                                          |
+| Realtime / history                         | `website/tutorials/demos/realtime-updates.{mdx,js}`, `website/tutorials/demos/infinite-history.{mdx,js}`                            |
+| Whitespace / gaps                          | `website/tutorials/demos/whitespace.{mdx,js}`                                                                                       |
+| Price format / locale                      | `website/tutorials/customization/price-format.mdx`, `website/tutorials/demos/custom-locale.{mdx,js}`                                |
+| Two scales / inverted                      | `website/tutorials/how_to/two-price-scales.{mdx,js}`, `website/tutorials/how_to/inverted-price-scale.{mdx,js}`                      |
+| Panes / price + volume                     | `website/docs/panes.md`, `website/tutorials/how_to/panes.{mdx,js}`, `website/tutorials/how_to/price-and-volume.{mdx,js}`            |
+| Markers / tooltips / legends               | `website/tutorials/how_to/series-markers.{mdx,js}`, `website/tutorials/how_to/tooltips.mdx`, `website/tutorials/how_to/legends.mdx` |
+| Crosshair (programmatic)                   | `website/tutorials/how_to/set-crosshair-position*.js`                                                                               |
+| Watermarks                                 | `website/tutorials/how_to/watermark.mdx`                                                                                            |
+| Plugins / custom series / primitives       | `website/docs/plugins/`, `plugin-examples/src/plugins/`                                                                             |
+| Coordinate conversion / hit-testing        | `dist/typings.d.ts` for `subscribeClick`, `coordinateToPrice`, `timeScale().coordinateToLogical`                                    |
+| Non-time horizontal scales / options chart | `dist/typings.d.ts` for `createOptionsChart`, `createChartEx`, `IHorzScaleBehavior`                                                 |
+| Pixel-perfect rendering                    | `website/docs/plugins/pixel-perfect-rendering/`                                                                                     |
+| React / Vue / Web Components               | `website/tutorials/react/`, `website/tutorials/vuejs/`, `website/tutorials/webcomponents/`                                          |
+| SSR / script loading / bundlers            | installed package `dist/` files, package `exports`, framework docs for client-only components                                       |
+| iOS / Android wrappers                     | `website/docs/ios.md`, `website/docs/android.md`                                                                                    |
+| Version migration                          | `website/docs/migrations/from-v2-to-v3.md`, `from-v3-to-v4.md`, `from-v4-to-v5.md`                                                  |
 
 If these repo paths do not exist in the user's project, do not ask them to create or clone the source tree just to answer a normal usage question. Use `node_modules/lightweight-charts/dist/typings.d.ts` and concise v5 examples.
 
@@ -183,15 +181,15 @@ If these repo paths do not exist in the user's project, do not ask them to creat
 ### Realtime updates
 
 ```ts
-import { createChart, CandlestickSeries } from 'lightweight-charts';
+import { createChart, CandlestickSeries } from "lightweight-charts";
 
 const chart = createChart(container, {});
 const series = chart.addSeries(CandlestickSeries, {});
 series.setData(initialBars); // full history once
 
-ws.onmessage = ev => {
-    const bar = JSON.parse(ev.data); // { time, open, high, low, close }
-    series.update(bar); // appends if time > last; replaces if time === last
+ws.onmessage = (ev) => {
+  const bar = JSON.parse(ev.data); // { time, open, high, low, close }
+  series.update(bar); // appends if time > last; replaces if time === last
 };
 ```
 
@@ -200,23 +198,19 @@ ws.onmessage = ev => {
 ### Two price scales (left + right)
 
 ```ts
-const right = chart.addSeries(LineSeries, { priceScaleId: 'right' });
-const left  = chart.addSeries(LineSeries, { priceScaleId: 'left' });
+const right = chart.addSeries(LineSeries, { priceScaleId: "right" });
+const left = chart.addSeries(LineSeries, { priceScaleId: "left" });
 chart.applyOptions({
-    leftPriceScale: { visible: true },
-    rightPriceScale: { visible: true },
+  leftPriceScale: { visible: true },
+  rightPriceScale: { visible: true },
 });
 ```
 
 ### Volume in its own pane
 
 ```ts
-const price  = chart.addSeries(CandlestickSeries, {}, 0);
-const volume = chart.addSeries(
-    HistogramSeries,
-    { priceFormat: { type: 'volume' } },
-    1,
-);
+const price = chart.addSeries(CandlestickSeries, {}, 0);
+const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" } }, 1);
 chart.panes()[1].setHeight(120);
 ```
 
@@ -227,16 +221,32 @@ Color individual bars by putting the color on the **data point**, not via a sepa
 ```ts
 // Candlesticks: per-point color / borderColor / wickColor override series defaults
 candles.setData([
-    { time: 1700000000, open: 1, high: 2, low: 0.5, close: 1.5,
-      color: '#26a69a', borderColor: '#26a69a', wickColor: '#26a69a' },
-    { time: 1700003600, open: 1.5, high: 1.8, low: 1.1, close: 1.2,
-      color: '#ef5350', borderColor: '#ef5350', wickColor: '#ef5350' },
+  {
+    time: 1700000000,
+    open: 1,
+    high: 2,
+    low: 0.5,
+    close: 1.5,
+    color: "#26a69a",
+    borderColor: "#26a69a",
+    wickColor: "#26a69a",
+  },
+  {
+    time: 1700003600,
+    open: 1.5,
+    high: 1.8,
+    low: 1.1,
+    close: 1.2,
+    color: "#ef5350",
+    borderColor: "#ef5350",
+    wickColor: "#ef5350",
+  },
 ]);
 
 // Histogram (e.g. up/down volume): per-point color
 volume.setData([
-    { time: 1700000000, value: 100, color: 'rgba(38,166,154,0.5)' },
-    { time: 1700003600, value: 80, color: 'rgba(239,83,80,0.5)' },
+  { time: 1700000000, value: 100, color: "rgba(38,166,154,0.5)" },
+  { time: 1700003600, value: 80, color: "rgba(239,83,80,0.5)" },
 ]);
 ```
 
@@ -245,14 +255,14 @@ Line/Area points also take a per-point `color`. An omitted point color falls bac
 ### Series markers
 
 ```ts
-import { createSeriesMarkers } from 'lightweight-charts';
+import { createSeriesMarkers } from "lightweight-charts";
 
 const markers = createSeriesMarkers(candles, [
-    { time: 1700000000, position: 'aboveBar', color: '#e53935', shape: 'arrowDown', text: 'Sell' },
+  { time: 1700000000, position: "aboveBar", color: "#e53935", shape: "arrowDown", text: "Sell" },
 ]);
 
 markers.setMarkers([
-    { time: 1700003600, position: 'belowBar', color: '#43a047', shape: 'arrowUp', text: 'Buy' },
+  { time: 1700003600, position: "belowBar", color: "#43a047", shape: "arrowUp", text: "Buy" },
 ]);
 ```
 
@@ -261,27 +271,25 @@ markers.setMarkers([
 ### Timezone display
 
 ```ts
-const zone = 'America/New_York';
+const zone = "America/New_York";
 const formatTime = (timestamp: number) =>
-    new Intl.DateTimeFormat('en-US', {
-        timeZone: zone,
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-    }).format(new Date(timestamp * 1000));
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(new Date(timestamp * 1000));
 
 chart.applyOptions({
-    timeScale: {
-        timeVisible: true,
-        secondsVisible: true,
-        tickMarkFormatter: (time) =>
-            typeof time === 'number' ? formatTime(time) : String(time),
-    },
-    localization: {
-        timeFormatter: (time) =>
-            typeof time === 'number' ? formatTime(time) : String(time),
-    },
+  timeScale: {
+    timeVisible: true,
+    secondsVisible: true,
+    tickMarkFormatter: (time) => (typeof time === "number" ? formatTime(time) : String(time)),
+  },
+  localization: {
+    timeFormatter: (time) => (typeof time === "number" ? formatTime(time) : String(time)),
+  },
 });
 ```
 
@@ -290,12 +298,12 @@ Do not invent `timeScale: { timezone: 'America/New_York' }`. If the user needs e
 ### Text watermark
 
 ```ts
-import { createTextWatermark } from 'lightweight-charts';
+import { createTextWatermark } from "lightweight-charts";
 
 createTextWatermark(chart.panes()[0], {
-    horzAlign: 'center',
-    vertAlign: 'center',
-    lines: [{ text: 'DEMO', color: 'rgba(0, 0, 0, 0.25)', fontSize: 48 }],
+  horzAlign: "center",
+  vertAlign: "center",
+  lines: [{ text: "DEMO", color: "rgba(0, 0, 0, 0.25)", fontSize: 48 }],
 });
 ```
 
@@ -305,9 +313,9 @@ The old `watermark` chart option is not the v5 API.
 
 ```ts
 line.setData([
-    { time: '2024-01-01', value: 10 },
-    { time: '2024-01-02' }, // whitespace point: time only
-    { time: '2024-01-03', value: 12 },
+  { time: "2024-01-01", value: 10 },
+  { time: "2024-01-02" }, // whitespace point: time only
+  { time: "2024-01-03", value: 12 },
 ]);
 ```
 
@@ -319,17 +327,17 @@ Do not use `value: null`, `undefined`, or `NaN` to create gaps.
 let syncing = false;
 
 priceChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-    if (!range || syncing) return;
-    syncing = true;
-    indicatorChart.timeScale().setVisibleLogicalRange(range);
-    syncing = false;
+  if (!range || syncing) return;
+  syncing = true;
+  indicatorChart.timeScale().setVisibleLogicalRange(range);
+  syncing = false;
 });
 
 indicatorChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-    if (!range || syncing) return;
-    syncing = true;
-    priceChart.timeScale().setVisibleLogicalRange(range);
-    syncing = false;
+  if (!range || syncing) return;
+  syncing = true;
+  priceChart.timeScale().setVisibleLogicalRange(range);
+  syncing = false;
 });
 ```
 
@@ -339,15 +347,15 @@ For v5 panes inside one chart, prefer `chart.addSeries(SeriesType, options, pane
 
 ```ts
 chart.subscribeClick((param) => {
-    if (!param.point || param.time === undefined) return;
+  if (!param.point || param.time === undefined) return;
 
-    const price = series.coordinateToPrice(param.point.y);
-    const logical = chart.timeScale().coordinateToLogical(param.point.x);
-    if (price === null || logical === null) return;
+  const price = series.coordinateToPrice(param.point.y);
+  const logical = chart.timeScale().coordinateToLogical(param.point.x);
+  if (price === null || logical === null) return;
 
-    // Store { time: param.time, price } or convert logical back later:
-    const x = chart.timeScale().logicalToCoordinate(logical);
-    const y = series.priceToCoordinate(price);
+  // Store { time: param.time, price } or convert logical back later:
+  const x = chart.timeScale().logicalToCoordinate(logical);
+  const y = series.priceToCoordinate(price);
 });
 ```
 
@@ -356,42 +364,42 @@ Use the public conversion APIs for drawing tools and annotations. DOM canvas coo
 ### Next.js client-only component
 
 ```tsx
-'use client';
+"use client";
 
-import { createChart, LineSeries } from 'lightweight-charts';
-import type { ISeriesApi, LineData, Time } from 'lightweight-charts';
-import { useEffect, useRef } from 'react';
+import { createChart, LineSeries } from "lightweight-charts";
+import type { ISeriesApi, LineData, Time } from "lightweight-charts";
+import { useEffect, useRef } from "react";
 
 export function LwcChart({ data }: { data: LineData<Time>[] }) {
-    const ref = useRef<HTMLDivElement | null>(null);
-    const seriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const ref = useRef<HTMLDivElement | null>(null);
+  const seriesRef = useRef<ISeriesApi<"Line"> | null>(null);
 
-    useEffect(() => {
-        if (!ref.current) return;
-        const chart = createChart(ref.current, { autoSize: true });
-        const series = chart.addSeries(LineSeries);
-        seriesRef.current = series;
-        return () => {
-            seriesRef.current = null;
-            chart.remove();
-        };
-    }, []);
+  useEffect(() => {
+    if (!ref.current) return;
+    const chart = createChart(ref.current, { autoSize: true });
+    const series = chart.addSeries(LineSeries);
+    seriesRef.current = series;
+    return () => {
+      seriesRef.current = null;
+      chart.remove();
+    };
+  }, []);
 
-    useEffect(() => {
-        seriesRef.current?.setData(data);
-    }, [data]);
+  useEffect(() => {
+    seriesRef.current?.setData(data);
+  }, [data]);
 
-    return <div ref={ref} style={{ width: '100%', height: 320 }} />;
+  return <div ref={ref} style={{ width: "100%", height: 320 }} />;
 }
 ```
 
 From a server-rendered Next.js page, import the component with:
 
 ```tsx
-import dynamic from 'next/dynamic';
+import dynamic from "next/dynamic";
 
-const LwcChart = dynamic(() => import('./LwcChart').then((m) => m.LwcChart), {
-    ssr: false,
+const LwcChart = dynamic(() => import("./LwcChart").then((m) => m.LwcChart), {
+  ssr: false,
 });
 ```
 
@@ -403,7 +411,7 @@ Use the standalone IIFE build when there is no bundler:
 <div id="chart" style="width: 600px; height: 300px"></div>
 <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
 <script>
-  const chart = LightweightCharts.createChart(document.getElementById('chart'));
+  const chart = LightweightCharts.createChart(document.getElementById("chart"));
   const series = chart.addSeries(LightweightCharts.LineSeries);
 </script>
 ```
@@ -431,7 +439,7 @@ For draggable drawings, attach a primitive with `series.attachPrimitive(...)` or
 ### Non-financial data
 
 ```ts
-import { createOptionsChart } from 'lightweight-charts';
+import { createOptionsChart } from "lightweight-charts";
 
 const chart = createOptionsChart(container);
 ```
@@ -446,9 +454,9 @@ Decide first whether the horizontal axis is truly non-time:
 
 ```ts
 chart.applyOptions({
-    localization: {
-        priceFormatter: (p: number) => `$${p.toFixed(2)}`,
-    },
+  localization: {
+    priceFormatter: (p: number) => `$${p.toFixed(2)}`,
+  },
 });
 ```
 
@@ -458,26 +466,30 @@ For per-series formatting, set `priceFormat: { type: 'custom', formatter, minMov
 
 ```ts
 import type {
-    IPanePrimitive,
-    IPanePrimitivePaneView,
-    IPrimitivePaneRenderer,
-    Time,
-} from 'lightweight-charts';
-import type { CanvasRenderingTarget2D } from 'fancy-canvas';
+  IPanePrimitive,
+  IPanePrimitivePaneView,
+  IPrimitivePaneRenderer,
+  Time,
+} from "lightweight-charts";
+import type { CanvasRenderingTarget2D } from "fancy-canvas";
 
 class Overlay implements IPanePrimitive<Time> {
-    paneViews(): IPanePrimitivePaneView[] { return [new View()]; }
+  paneViews(): IPanePrimitivePaneView[] {
+    return [new View()];
+  }
 }
 class View implements IPanePrimitivePaneView {
-    renderer(): IPrimitivePaneRenderer { return new Renderer(); }
+  renderer(): IPrimitivePaneRenderer {
+    return new Renderer();
+  }
 }
 class Renderer implements IPrimitivePaneRenderer {
-    draw(target: CanvasRenderingTarget2D): void {
-        target.useMediaCoordinateSpace(({ context, mediaSize }) => {
-            context.fillStyle = 'rgba(0,0,0,0.05)';
-            context.fillRect(0, 0, mediaSize.width, mediaSize.height);
-        });
-    }
+  draw(target: CanvasRenderingTarget2D): void {
+    target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+      context.fillStyle = "rgba(0,0,0,0.05)";
+      context.fillRect(0, 0, mediaSize.width, mediaSize.height);
+    });
+  }
 }
 
 chart.panes()[0].attachPrimitive(new Overlay());
@@ -487,7 +499,7 @@ Working examples live under `plugin-examples/src/plugins/` — copy structure fr
 
 ## Worked example
 
-> *"My chart snaps to the right edge every time new data arrives."*
+> _"My chart snaps to the right edge every time new data arrives."_
 
 1. **Layers involved:** data model (4) and time scale (3).
 2. **Suspect:** the code calls `series.setData(...)` on every tick instead of `series.update(...)`. `setData` resets the visible range.

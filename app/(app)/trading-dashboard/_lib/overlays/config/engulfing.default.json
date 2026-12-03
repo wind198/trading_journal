@@ -13,12 +13,12 @@
     "min_body_ratio": 0.55,
     "min_body_factor": 1.0,
     "min_range_factor": 1.0,
-    "min_close_position": 0.70,
+    "min_close_position": 0.7,
     "min_force_score": 50
   },
   "scoring": {
-    "geometry_weight": 0.40,
-    "force_weight": 0.60,
+    "geometry_weight": 0.4,
+    "force_weight": 0.6,
     "min_pattern_score": 60
   }
 }

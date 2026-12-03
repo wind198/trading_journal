@@ -51,7 +51,14 @@ export interface OrderCancelPayload {
 
 export interface OrderAckPayload {
   order_id: string;
-  result: "ARMED" | "REJECTED" | "WAREHOUSE_OFFLINE" | "UNKNOWN_OUTCOME" | "ROUTED" | "RECEIVED" | "CANCELLED";
+  result:
+    | "ARMED"
+    | "REJECTED"
+    | "WAREHOUSE_OFFLINE"
+    | "UNKNOWN_OUTCOME"
+    | "ROUTED"
+    | "RECEIVED"
+    | "CANCELLED";
   state?:
     | "SUBMITTED"
     | "ROUTED"

@@ -19,4 +19,4 @@ export const ENGULFING_DEFAULT = {
     force_weight: 0.6,
     min_pattern_score: 60,
   },
-}
+};

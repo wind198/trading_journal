@@ -99,11 +99,11 @@ flowchart TD
 
 ## Path summary
 
-| Regime | Allowed setups | Hard waits |
-|--------|----------------|------------|
-| Uptrend | Trend-follow long after tested correction; countertrend short only on extension + truncation at HTF resistance | No correction; untested levels; weak bull reaction; root fall-through; countertrend before truncation / at major open |
-| Downtrend | Create at distribution; follow deep correction; fall-through only after strong breakout | Sudden drop without distribution; chase short correction; untested correction levels; fall-through without breakout |
-| Choppy | Boundary-to-boundary; nested ranges; optional extended TP if breakout clear | Chase / late entry; no channel; weak reversal clues |
+| Regime    | Allowed setups                                                                                                 | Hard waits                                                                                                            |
+| --------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Uptrend   | Trend-follow long after tested correction; countertrend short only on extension + truncation at HTF resistance | No correction; untested levels; weak bull reaction; root fall-through; countertrend before truncation / at major open |
+| Downtrend | Create at distribution; follow deep correction; fall-through only after strong breakout                        | Sudden drop without distribution; chase short correction; untested correction levels; fall-through without breakout   |
+| Choppy    | Boundary-to-boundary; nested ranges; optional extended TP if breakout clear                                    | Chase / late entry; no channel; weak reversal clues                                                                   |
 
 ## Notes from Nov 7
 

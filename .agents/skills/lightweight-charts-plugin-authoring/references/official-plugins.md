@@ -64,8 +64,8 @@ An area whose `brushRanges` (logical-index ranges) carry their own styles,
 with `outsideStyle`, `basePrice` and gradient options; and
 `BrushableAreaInteraction`, a series primitive that turns mouse drag,
 one-finger drag and two-finger gestures into a range and reports it through
-`activeRange()` as a `Delegate`. Read this for: matching ranges by *logical
-index* rather than array index (they differ when another series starts
+`activeRange()` as a `Delegate`. Read this for: matching ranges by _logical
+index_ rather than array index (they differ when another series starts
 earlier), `strokeStyledPolyline` for a line whose style changes mid-way, and
 how a series and a primitive cooperate without the series knowing about
 pointers.
@@ -74,13 +74,13 @@ pointers.
 
 Nested up/down columns of fixed pixel height on the zero line, or `scaleMode:
 'price'` to autoscale like a normal series. Shows the problem of a series that
-is *not* part of the autoscale: `keepPixelSeriesInView(chart, series)` reserves
+is _not_ part of the autoscale: `keepPixelSeriesInView(chart, series)` reserves
 room on the price scale and keeps doing so on resize. Also generic horizontal
 scale support, role-keyed `colors`/`borderRadius`, and `normalize`.
 
 ### `rounded-candles-series` — a drop-in replacement for a built-in
 
-Candlesticks with rounded bodies. Read for how to *match* the built-in:
+Candlesticks with rounded bodies. Read for how to _match_ the built-in:
 the same colour option set and shorthand semantics, `candlestickWidth` for
 the body, body and wick aligned on one pixel grid at every DPR,
 `upDownMode`, per-point overrides, `conflationFactor` widening candles under
@@ -104,7 +104,7 @@ drag cancel, disabling during a drag, overlapping lines and pointer scope.
 `ImageWatermark` (series primitive) and `ImageWatermarkPane` (pane primitive)
 sharing options and a renderer. Read for: drawing nothing until an image has
 decoded (and reporting failures through `onError` instead of throwing every
-frame), positioning from the *pane's* size rather than the chart element,
+frame), positioning from the _pane's_ size rather than the chart element,
 `objectFit`/`position`/`padding` layout, `zOrder`, a decoded-image cache by
 URL, and `detached()` cancelling a pending load.
 
@@ -131,5 +131,5 @@ session highlighting, a heatmap series, lollipop, grouped bars, box-whisker,
 background shading, price alerts, a volume profile, a partial price line,
 crosshair highlighting, and anchored text. Good for seeing the shape of an
 idea; they predate the toolkit and skip the tests and README the packages
-carry, so use the official plugins for *how* and these for *what*. The ten
+carry, so use the official plugins for _how_ and these for _what_. The ten
 graduated plugins' folders there are redirect stubs to the packages.

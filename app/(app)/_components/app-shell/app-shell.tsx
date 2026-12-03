@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { AppHeader } from './app-header'
+import type { ReactNode } from "react";
+import { AppHeader } from "./app-header";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -9,5 +9,5 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
     </div>
-  )
+  );
 }

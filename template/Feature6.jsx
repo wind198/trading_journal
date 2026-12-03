@@ -1,9 +1,9 @@
-import React from 'react';
-import OverPack from 'rc-scroll-anim/lib/ScrollOverPack';
-import QueueAnim from 'rc-queue-anim';
-import { Carousel as AntCarousel, Row, Col } from 'antd';
-import TweenOne from 'rc-tween-one';
-import Children from 'rc-tween-one/lib/plugin/ChildrenPlugin';
+import React from "react";
+import OverPack from "rc-scroll-anim/lib/ScrollOverPack";
+import QueueAnim from "rc-queue-anim";
+import { Carousel as AntCarousel, Row, Col } from "antd";
+import TweenOne from "rc-tween-one";
+import Children from "rc-tween-one/lib/plugin/ChildrenPlugin";
 
 TweenOne.plugins.push(Children);
 
@@ -30,18 +30,9 @@ class Feature6 extends React.PureComponent {
   getChildrenToRender = (dataSource) => {
     const { current } = this.state;
     const { Carousel } = dataSource;
-    const {
-      titleWrapper,
-      children: childWrapper,
-      wrapper,
-      ...carouselProps
-    } = Carousel;
+    const { titleWrapper, children: childWrapper, wrapper, ...carouselProps } = Carousel;
 
-    const {
-      barWrapper,
-      title: titleChild,
-      ...titleWrapperProps
-    } = titleWrapper;
+    const { barWrapper, title: titleChild, ...titleWrapperProps } = titleWrapper;
     const titleToRender = [];
 
     const childrenToRender = childWrapper.map((item, ii) => {
@@ -53,16 +44,14 @@ class Feature6 extends React.PureComponent {
           onClick={(e) => {
             this.onTitleClick(e, ii);
           }}
-          className={
-            ii === current ? `${title.className || ''} active` : title.className
-          }
+          className={ii === current ? `${title.className || ""} active` : title.className}
         >
           {title.children}
-        </div>
+        </div>,
       );
       const childrenItem = children.map(($item, i) => {
         const { number, children: child, ...childProps } = $item;
-        const numberChild = number.children.replace(/[^0-9.-]/g, '');
+        const numberChild = number.children.replace(/[^0-9.-]/g, "");
         const { unit, toText, ...numberProps } = number;
         return (
           <Col {...childProps} key={i.toString()}>
@@ -72,16 +61,12 @@ class Feature6 extends React.PureComponent {
                 Children: {
                   value: parseFloat(numberChild),
                   floatLength:
-                    parseFloat(numberChild) -
-                      Math.floor(parseFloat(numberChild)) >
-                    0
-                      ? 2
-                      : 0,
+                    parseFloat(numberChild) - Math.floor(parseFloat(numberChild)) > 0 ? 2 : 0,
                   formatMoney: true,
                 },
                 duration: 1000,
                 delay: 300,
-                ease: 'easeInOutCirc',
+                ease: "easeInOutCirc",
               }}
               component="span"
             >
@@ -142,9 +127,7 @@ class Feature6 extends React.PureComponent {
     return (
       <div {...props} {...dataSource.wrapper}>
         <div>
-          <OverPack {...dataSource.OverPack}>
-            {this.getChildrenToRender(dataSource)}
-          </OverPack>
+          <OverPack {...dataSource.OverPack}>{this.getChildrenToRender(dataSource)}</OverPack>
         </div>
       </div>
     );

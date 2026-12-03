@@ -48,8 +48,8 @@ $defs:
         maximum: 100
   OrderFilter:
     oneOf:
-      - $ref: '#/$defs/ForceScoreFilter'
-      - $ref: '#/$defs/PatternFilter'
+      - $ref: "#/$defs/ForceScoreFilter"
+      - $ref: "#/$defs/PatternFilter"
   OrderRisk:
     type: object
     additionalProperties: false
@@ -115,18 +115,18 @@ $defs:
         pattern: '^[0-9]+(\.[0-9]+)?$'
       timeframe:
         type: string
-        enum: ['3m', '15m', '1h', '4h']
+        enum: ["3m", "15m", "1h", "4h"]
       trigger:
-        $ref: '#/$defs/CandleCloseTrigger'
+        $ref: "#/$defs/CandleCloseTrigger"
       filters:
         type: array
         items:
-          $ref: '#/$defs/OrderFilter'
+          $ref: "#/$defs/OrderFilter"
         default: []
       risk:
-        $ref: '#/$defs/OrderRisk'
+        $ref: "#/$defs/OrderRisk"
       execution:
-        $ref: '#/$defs/ExecutionOptions'
+        $ref: "#/$defs/ExecutionOptions"
       expires_at:
         type: string
         format: date-time

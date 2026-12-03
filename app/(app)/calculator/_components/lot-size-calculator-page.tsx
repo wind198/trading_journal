@@ -1,58 +1,53 @@
-'use client'
+"use client";
 
-import { useEffect, useMemo, useState } from 'react'
-import { Calculator } from 'lucide-react'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { calculateEurusdLotSize } from '../_lib/eurusd-lot-size'
+import { useEffect, useMemo, useState } from "react";
+import { Calculator } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { calculateEurusdLotSize } from "../_lib/eurusd-lot-size";
 import {
   readEurusdCalculatorInputs,
   writeEurusdCalculatorInputs,
-} from '../_lib/eurusd-calculator-storage'
-import styles from './lot-size-calculator-page.module.css'
+} from "../_lib/eurusd-calculator-storage";
+import styles from "./lot-size-calculator-page.module.css";
 
 function parsePositiveNumber(value: string): number {
-  if (value.trim() === '') return Number.NaN
-  return Number(value)
+  if (value.trim() === "") return Number.NaN;
+  return Number(value);
 }
 
 export function LotSizeCalculatorPage() {
-  const [riskUsd, setRiskUsd] = useState('')
-  const [stopLossPoints, setStopLossPoints] = useState('')
-  const [storageReady, setStorageReady] = useState(false)
+  const [riskUsd, setRiskUsd] = useState("");
+  const [stopLossPoints, setStopLossPoints] = useState("");
+  const [storageReady, setStorageReady] = useState(false);
 
   useEffect(() => {
-    const saved = readEurusdCalculatorInputs(window.localStorage)
-    if (saved.riskUsd) setRiskUsd(saved.riskUsd)
-    if (saved.stopLossPoints) setStopLossPoints(saved.stopLossPoints)
-    setStorageReady(true)
-  }, [])
+    const saved = readEurusdCalculatorInputs(window.localStorage);
+    if (saved.riskUsd) setRiskUsd(saved.riskUsd);
+    if (saved.stopLossPoints) setStopLossPoints(saved.stopLossPoints);
+    setStorageReady(true);
+  }, []);
 
   useEffect(() => {
-    if (!storageReady) return
-    writeEurusdCalculatorInputs(window.localStorage, { riskUsd, stopLossPoints })
-  }, [riskUsd, stopLossPoints, storageReady])
+    if (!storageReady) return;
+    writeEurusdCalculatorInputs(window.localStorage, { riskUsd, stopLossPoints });
+  }, [riskUsd, stopLossPoints, storageReady]);
 
   const result = useMemo(
-    () => calculateEurusdLotSize(
-      parsePositiveNumber(riskUsd),
-      parsePositiveNumber(stopLossPoints),
-    ),
+    () => calculateEurusdLotSize(parsePositiveNumber(riskUsd), parsePositiveNumber(stopLossPoints)),
     [riskUsd, stopLossPoints],
-  )
+  );
 
   return (
     <div className="flex min-h-full flex-col bg-background text-foreground">
-      <header className="border-b bg-card px-4 py-2"><h1 className="text-sm font-semibold">Lot size calculator</h1></header>
+      <header className="border-b bg-card px-4 py-2">
+        <h1 className="text-sm font-semibold">Lot size calculator</h1>
+      </header>
 
-      <section className={`flex flex-1 items-start justify-center px-4 py-8 sm:py-12 ${styles.main}`}>
+      <section
+        className={`flex flex-1 items-start justify-center px-4 py-8 sm:py-12 ${styles.main}`}
+      >
         <Card className={`w-full max-w-xl ${styles.card}`}>
           <CardHeader className="border-b">
             <div className="flex items-center gap-2">
@@ -75,9 +70,7 @@ export function LotSizeCalculatorPage() {
                   Instrument
                 </div>
                 <div className="mt-1 text-lg font-semibold">EURUSD</div>
-                <div className="text-xs text-muted-foreground">
-                  1.00 lot = $1 risk per point
-                </div>
+                <div className="text-xs text-muted-foreground">1.00 lot = $1 risk per point</div>
               </div>
 
               <div className={`grid gap-4 sm:grid-cols-2 ${styles.inputs}`}>
@@ -118,29 +111,33 @@ export function LotSizeCalculatorPage() {
             </div>
 
             <div className={styles.rightColumn}>
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 text-center" aria-live="polite">
+              <div
+                className="rounded-xl border border-primary/20 bg-primary/5 p-5 text-center"
+                aria-live="polite"
+              >
                 <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Lot size
                 </div>
                 <div className="mt-1 text-4xl font-semibold tabular-nums">
-                  {result ? result.lotSize.toFixed(2) : '—'}
+                  {result ? result.lotSize.toFixed(2) : "—"}
                 </div>
                 <div className="mt-1 text-sm text-muted-foreground">
                   {result
                     ? result.lotSize > 0
                       ? `Actual risk: $${result.actualRiskUsd.toFixed(2)}`
-                      : 'Below the 0.01 minimum lot step'
-                    : 'Enter risk and stop-loss values'}
+                      : "Below the 0.01 minimum lot step"
+                    : "Enter risk and stop-loss values"}
                 </div>
               </div>
 
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Formula: risk ÷ stop-loss points. The result is rounded down to the nearest 0.01 lot so the calculated risk does not exceed your limit.
+                Formula: risk ÷ stop-loss points. The result is rounded down to the nearest 0.01 lot
+                so the calculated risk does not exceed your limit.
               </p>
             </div>
           </CardContent>
         </Card>
       </section>
     </div>
-  )
+  );
 }
