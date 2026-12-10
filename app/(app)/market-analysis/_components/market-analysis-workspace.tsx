@@ -36,7 +36,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import type { WorkspaceAnalysis } from "@/lib/market-analysis/workspace";
+import { useQueryClient } from "@tanstack/react-query";
+import { scanFromMarketCache } from "@/lib/market-analysis/client-scan";
 import type { TradeHypothesis } from "@/lib/trade-evaluation/contracts";
 import type { AnalysisResult, Timeframe } from "@/lib/market-analysis/contracts";
 import { createHypothesis, normalizePrice } from "@/lib/trade-evaluation/hypothesis";
@@ -108,6 +109,7 @@ function EvidenceInspector({ result }: { result: AnalysisResult }) {
 
 export function MarketAnalysisWorkspace() {
   const { session, setSession } = useAnalysisSession();
+  const queryClient = useQueryClient();
   const {
     data,
     hypothesis,
@@ -212,20 +214,7 @@ export function MarketAnalysisWorkspace() {
       setHistoryOpen(false);
       setSheet(null);
       try {
-        const response = await fetch("/api/market-analysis/scan", {
-          method: "POST",
-          signal: controller.signal,
-          cache: "no-store",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(asOf ? { asOf } : {}),
-        });
-        if (!response.ok)
-          throw new Error(
-            response.status === 401
-              ? "Session expired. Sign in again."
-              : "Market scan failed. Retry.",
-          );
-        const next = (await response.json()) as WorkspaceAnalysis;
+        const next = await scanFromMarketCache(queryClient, asOf, controller.signal);
         if (!controller.signal.aborted) {
           setSession((old) => ({
             ...old,
@@ -251,7 +240,7 @@ export function MarketAnalysisWorkspace() {
         }
       }
     },
-    [cancelPick, cancelSearch, setSession],
+    [cancelPick, cancelSearch, queryClient, setSession],
   );
   // Reset the controller on cleanup so React Strict Mode's second setup can scan.
   const hasInitialSnapshot = useRef(!!data);
