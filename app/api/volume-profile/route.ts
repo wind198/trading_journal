@@ -4,6 +4,7 @@ import { CANDLE_TIMEFRAMES, type CandleTimeframe } from "@/lib/ticks/candles";
 import {
   VOLUME_PROFILE_BIN_SIZE,
   fetchVolumeProfilePayload,
+  fetchVolumeProfilePriceTickCounts,
   fetchVolumeProfileTimeTickCounts,
 } from "@/lib/ticks/volume-profile";
 
@@ -66,10 +67,15 @@ export async function GET(request: NextRequest) {
       binSize: VOLUME_PROFILE_BIN_SIZE,
       grid: custom ? { low, high, bins } : undefined,
     };
+    const timeOnly = request.nextUrl.searchParams.get("time_only") === "1";
+    const priceOnly = request.nextUrl.searchParams.get("price_only") === "1";
+    if (timeOnly && priceOnly) return NextResponse.json({ error: "Conflicting modes" }, { status: 400 });
     const data =
-      request.nextUrl.searchParams.get("time_only") === "1"
+      timeOnly
         ? { price: [], time: await fetchVolumeProfileTimeTickCounts(options) }
-        : await fetchVolumeProfilePayload(options);
+        : priceOnly
+          ? { price: await fetchVolumeProfilePriceTickCounts(options), time: [] }
+          : await fetchVolumeProfilePayload(options);
     return NextResponse.json({ data });
   } catch (error) {
     console.error("volume profile", error instanceof Error ? error.message : "failed");

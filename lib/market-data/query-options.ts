@@ -6,6 +6,7 @@ import {
   type LightweightCandle,
 } from "@/lib/ticks/candles";
 import type { VolumeProfilePayload } from "@/lib/ticks/volume-profile";
+import { acquireTickCounts } from "./volume-repository";
 
 const MARKET_QUERY_KEY = ["market"] as const;
 
@@ -78,7 +79,7 @@ export function volumeProfileKey(
 ) {
   return [
     "market",
-    "volume-profile",
+    "volume-profile-v2",
     MARKET_SYMBOL,
     fromMsc,
     toMsc,
@@ -96,29 +97,35 @@ export function volumeProfileQueryOptions(
 ) {
   return queryOptions({
     queryKey: volumeProfileKey(fromMsc, toMsc, intervalSec, grid),
-    queryFn: async ({ signal }): Promise<VolumeProfilePayload> => {
+    queryFn: async ({ signal, client }): Promise<VolumeProfilePayload> => {
       const params = new URLSearchParams({
         symbol: MARKET_SYMBOL,
         from_msc: String(fromMsc),
         to_msc: String(toMsc),
         timeframe,
         interval_sec: String(intervalSec),
+        price_only: "1",
       });
       if (grid) {
         params.set("price_low", String(grid.low));
         params.set("price_high", String(grid.high));
         params.set("bins", String(grid.bins));
       }
-      const response = await fetch(`/api/volume-profile?${params}`, { signal });
-      if (!response.ok) throw new Error("volume-profile");
-      const body = (await response.json()) as { data?: VolumeProfilePayload };
-      return body.data ?? { price: [], time: [] };
+      const [price, time] = await Promise.all([
+        fetch(`/api/volume-profile?${params}`, { signal }).then(async (response) => {
+          if (!response.ok) throw new Error("volume-profile");
+          const body = (await response.json()) as { data: VolumeProfilePayload };
+          return body.data.price;
+        }),
+        acquireTickCounts(client, MARKET_SYMBOL, timeframe, intervalSec, { from: fromMsc, to: toMsc }),
+      ]);
+      return { price, time };
     },
     staleTime: MARKET_RECENT_STALE_MS,
     gcTime: MARKET_GC_TIME_MS,
     refetchInterval: MARKET_RECENT_REFETCH_MS,
     refetchIntervalInBackground: false,
-    refetchOnMount: "always",
+    refetchOnMount: true,
     placeholderData: (previous) => previous,
   });
 }
