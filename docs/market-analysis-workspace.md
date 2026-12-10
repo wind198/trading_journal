@@ -1,4 +1,6 @@
-# Phase 3 — independent workspace
+# Phase 3 — independent workspace (historical design)
+
+Superseded for the UI by [PR3 — live analysis profiles](pr3-live-analysis-profiles.md). The description below records the original scan-based design.
 
 Authenticated /market-analysis route; explicit POST scan, fixed EURUSD, max 400 completed bars per timeframe. One UTC as-of cutoff; use preaggregated provider open timestamps and convert to closes. Return snapshot, report and indicator series together. No auto polling, database writes, order access or LLM. Cancellation stops client waiting; server work is not guaranteed to cancel. Prior snapshot remains visibly dated during refresh/error. No persistence or cross-instance rate limiting yet.
 

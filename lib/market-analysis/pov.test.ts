@@ -61,15 +61,11 @@ test("PoV configurations do not share mutable defaults", () => {
   a.cluster.lookback = 10;
   assert.equal(b.cluster.lookback, 96);
 });
-test("chart initialization and trade line effects do not depend on selected PoV", () => {
+test("chart initialization is independent of data and profile changes; no entry interaction", () => {
   const source = readFileSync("app/(app)/market-analysis/_components/analysis-chart.tsx", "utf8");
-  assert.match(
-    source,
-    /chart\.remove\(\) \}\s*\n\s*\}, \[data,timeframe,liveVolume,registerMidpoint,resetViewport\]\)/,
-  );
+  assert.match(source, /chart\.remove\(\);\s*\};\s*\}, \[resetViewport\]\)/);
   assert.match(source, /povRef\.current\?\.setVisible\(view\)/);
-  assert.match(source, /chart\.subscribeClick\(click\)/);
-  assert.match(source, /setPointerCapture\(e\.pointerId\)/);
+  assert.doesNotMatch(source, /subscribeClick|setPointerCapture|TradeOptionOverlay/);
 });
 
 test("analysis viewport reuses dashboard layout for initial and explicit reset", () => {
@@ -79,10 +75,10 @@ test("analysis viewport reuses dashboard layout for initial and explicit reset",
   });
   assert.deepEqual(defaultChartLayout(50).logicalRange, { from: 0, to: 49 });
   const source = readFileSync("app/(app)/market-analysis/_components/analysis-chart.tsx", "utf8");
-  assert.match(source, /defaultChartLayout\(bars.length\)/);
+  assert.match(source, /defaultChartLayout\(appliedBars.current.length\)/);
   assert.match(source, /setVisibleLogicalRange\(layout.logicalRange\)/);
   assert.doesNotMatch(source, /fitContent\(/);
-  assert.match(source, /\[resetLayoutEpoch,resetViewport\]/);
+  assert.match(source, /\[resetLayoutEpoch, resetViewport\]/);
   const workspace = readFileSync(
     "app/(app)/market-analysis/_components/market-analysis-workspace.tsx",
     "utf8",
