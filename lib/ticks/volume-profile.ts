@@ -175,12 +175,22 @@ export async function fetchVolumeProfilePayload(options: {
   grid?: { low: number; high: number; bins: number };
 }): Promise<VolumeProfilePayload> {
   const [price, time] = await Promise.all([
-    options.grid
-      ? fetchGridTickCounts(options, options.grid)
-      : fetchVolumeProfileTickCounts(options),
+    fetchVolumeProfilePriceTickCounts(options),
     fetchVolumeProfileTimeTickCounts(options),
   ]);
   return { price, time };
+}
+
+export function fetchVolumeProfilePriceTickCounts(options: {
+  symbol: string;
+  fromMsc: number;
+  toMsc: number;
+  binSize?: number;
+  grid?: { low: number; high: number; bins: number };
+}): Promise<VolumeProfileTickBin[]> {
+  return options.grid
+    ? fetchGridTickCounts(options, options.grid)
+    : fetchVolumeProfileTickCounts(options);
 }
 
 async function fetchGridTickCounts(
