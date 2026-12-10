@@ -12,6 +12,8 @@ import {
   Minus,
   Trash2,
 } from "lucide-react";
+import { getDrawingToolDefinition } from "../workspace/drawing-tool-catalog";
+import type { ChartDrawingKind } from "../../_lib/chart/chart-drawings";
 import { CHART_TYPES, type PaneDefinition } from "../../_lib/workspace/workspace-layout";
 
 type BiasValue = -1 | 0 | 1;
@@ -37,6 +39,7 @@ export function ChartPaneHeader({
   active,
   onActivate,
   selectedDrawingId,
+  selectedDrawingKind,
   onChartType,
   deleteSelectedDrawing,
   onToggleExpand,
@@ -49,10 +52,15 @@ export function ChartPaneHeader({
   active: boolean;
   onActivate: () => void;
   selectedDrawingId: string | null;
+  selectedDrawingKind: ChartDrawingKind | null;
   onChartType: (type: ChartType) => void;
   deleteSelectedDrawing: () => void;
   onToggleExpand: () => void;
 }) {
+  const selectedTool = selectedDrawingKind
+    ? getDrawingToolDefinition(selectedDrawingKind)
+    : undefined;
+  const SelectedIcon = selectedTool?.icon;
   return (
     <div
       data-pane-header
@@ -96,6 +104,16 @@ export function ChartPaneHeader({
                 {type.label}
               </Button>
             ))}
+          {selectedDrawingId && selectedTool && SelectedIcon && (
+            <span
+              className="flex size-6 shrink-0 items-center justify-center rounded bg-background/90 text-muted-foreground"
+              role="img"
+              aria-label={"Selected drawing: " + selectedTool.label}
+              title={selectedTool.label}
+            >
+              <SelectedIcon className="size-4" aria-hidden />
+            </span>
+          )}
           {selectedDrawingId && (
             <Button
               variant="destructive"

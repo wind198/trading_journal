@@ -587,6 +587,9 @@ export function ChartPane({
         active={active}
         onActivate={onActivate}
         selectedDrawingId={active ? selectedDrawingId : null}
+        selectedDrawingKind={
+          active ? (drawings.find((d) => d.id === selectedDrawingId)?.kind ?? null) : null
+        }
         onChartType={onChartType}
         deleteSelectedDrawing={deleteSelectedDrawing}
         onToggleExpand={onToggleExpand}

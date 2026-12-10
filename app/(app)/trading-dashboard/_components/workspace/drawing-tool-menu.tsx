@@ -9,9 +9,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Pencil, Ruler, Check, MousePointer2, Star } from "lucide-react";
-import { CHART_ICON_DEFINITIONS } from "../../_lib/chart/chart-icons";
-import { TOOLS } from "./drawing-tool-catalog";
+import { Pencil, Ruler, Check, MousePointer2 } from "lucide-react";
+import { TOOLS, MARKER_TOOLS, getDrawingToolDefinition } from "./drawing-tool-catalog";
 import type { FavoriteTools } from "../../_lib/workspace/favorite-tools";
 import type { DrawingMode } from "../../_lib/workspace/drawing-control";
 import type { PaneId } from "../../_lib/workspace/workspace-layout";
@@ -34,13 +33,12 @@ export function DrawingToolMenu({
   disabled?: boolean;
 }) {
   const active = mode.kind !== "idle";
+  const definition = mode.kind === "draw" ? getDrawingToolDefinition(mode.tool) : undefined;
   const label =
     mode.kind === "measure"
       ? "Measure"
       : mode.kind === "draw"
-        ? (TOOLS.find((t) => t.tool === mode.tool)?.label ??
-          CHART_ICON_DEFINITIONS.find((t) => t.kind === mode.tool)?.label ??
-          "Marker")
+        ? (definition?.label ?? "Marker")
         : "Drawing tools";
   return (
     <DropdownMenu>
@@ -57,7 +55,7 @@ export function DrawingToolMenu({
             <Ruler />
           ) : mode.kind === "draw" ? (
             (() => {
-              const Icon = TOOLS.find((t) => t.tool === mode.tool)?.icon ?? Pencil;
+              const Icon = definition?.icon ?? Pencil;
               return <Icon />;
             })()
           ) : (
@@ -93,10 +91,11 @@ export function DrawingToolMenu({
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Markers</DropdownMenuLabel>
-        {CHART_ICON_DEFINITIONS.map(({ kind, label }) => (
-          <DropdownMenuItem key={kind} onSelect={() => onMode({ kind: "draw", tool: kind })}>
+        {MARKER_TOOLS.map(({ tool, label, icon: Icon }) => (
+          <DropdownMenuItem key={tool} onSelect={() => onMode({ kind: "draw", tool })}>
+            <Icon />
             {label}
-            {mode.kind === "draw" && mode.tool === kind && <Check className="ml-auto" />}
+            {mode.kind === "draw" && mode.tool === tool && <Check className="ml-auto" />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
