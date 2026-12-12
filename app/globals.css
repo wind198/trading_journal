@@ -341,9 +341,10 @@
   }
 }
 
-/* Analysis-only compact chrome; retain navigation through AppMenu. */
+/* Compact chart chrome; retain navigation through AppMenu. */
 @media (max-width: 767px), (max-height: 500px) {
-  .app-shell-header[data-analysis-route="true"] {
+  .app-shell-header[data-analysis-route="true"],
+  .app-shell-header[data-scenarios-route="true"] {
     display: none;
   }
   .analysis-workspace .analysis-desktop-tools,

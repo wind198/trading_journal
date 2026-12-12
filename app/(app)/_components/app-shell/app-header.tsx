@@ -8,11 +8,13 @@ import { AppNavLinks } from "../app-nav-links";
 export function AppHeader() {
   const pathname = usePathname();
   const analysis = pathname === "/market-analysis" || pathname.startsWith("/market-analysis/");
+  const scenarios = pathname === "/scenarios" || pathname.startsWith("/scenarios/");
   const workspace = pathname === "/trading-dashboard" || pathname.startsWith("/trading-dashboard/");
 
   return (
     <header
       data-analysis-route={analysis ? "true" : undefined}
+      data-scenarios-route={scenarios ? "true" : undefined}
       data-workspace-route={workspace ? "true" : undefined}
       className="app-shell-header flex h-11 shrink-0 items-center gap-3 border-b bg-card px-2 sm:px-3"
     >
