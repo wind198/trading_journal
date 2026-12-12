@@ -3,6 +3,7 @@ packages:
   - contracts
 
 allowBuilds:
+  '@scarf/scarf': set this to true or false
   sharp: true
 
 overrides:
