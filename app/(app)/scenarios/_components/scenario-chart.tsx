@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   CandlestickSeries,
   createChart,
@@ -10,45 +10,52 @@ import {
   type LogicalRange,
   type Logical,
 } from "lightweight-charts";
+import {
+  Crosshair,
+  GitBranchPlus,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Settings2,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import {
   keyLevels,
   levelDefaults,
   parseTree,
   deleteSubtree,
-  scenarioStorageKey,
   type ScenarioNode,
 } from "@/lib/market-analysis/scenarios";
 import type { Bar } from "@/lib/market-analysis/pov";
 import type { Timeframe } from "@/lib/market-analysis/contracts";
 import { defaultChartLayout } from "../../trading-dashboard/_lib/chart/chart-default-layout";
 
-type Point = { x: number; y: number };
-type Rect = { x: number; y: number; r: number; b: number };
-type Gesture = {
-  pointer: number;
-  original: ScenarioNode;
-  time: number;
-  price: number;
-  handle: string;
-};
-const corners = (g: Rect): [number, number, string][] => [
-  [g.x, g.y, "lt"],
-  [g.r, g.y, "rt"],
-  [g.x, g.b, "lb"],
-  [g.r, g.b, "rb"],
-];
+import { corners, type Point, type Rect } from "./scenario-rectangle-geometry";
+import { bindScenarioRectangleInteraction } from "./scenario-rectangle-interaction";
+import { useScenarioTree } from "./use-scenario-tree";
+
 const stamp = (b: Bar) => Date.parse(b.closeTime) / 1000;
 export function ScenarioChart({
   bars,
   timeframe,
   resetLayoutEpoch,
   onLoadOlder,
+  navigation,
+  status,
+  statusError,
+  onResetLayout,
 }: {
   bars: readonly Bar[];
   timeframe: Timeframe;
   resetLayoutEpoch: number;
   onLoadOlder: () => void;
+  navigation: ReactNode;
+  status: string;
+  statusError: boolean;
+  onResetLayout: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null);
@@ -56,44 +63,24 @@ export function ScenarioChart({
   const applied = useRef<readonly Bar[]>([]),
     appliedTf = useRef<Timeframe>(timeframe);
   const older = useRef(onLoadOlder),
-    gesture = useRef<Gesture | null>(null);
-  const [nodes, setNodes] = useState<ScenarioNode[]>([]),
-    [selected, select] = useState<string | null>(null);
-  const [ready, setReady] = useState(false),
-    [warning, setWarning] = useState("");
-  const [toolbar, setToolbar] = useState(false),
-    [editing, setEditing] = useState(false),
-    [visible, setVisible] = useState(true);
+    interaction = useRef<ReturnType<typeof bindScenarioRectangleInteraction> | null>(null);
+  const { nodes, setNodes, ready, issue, retry, hasBrowserTree, importBrowserTree } =
+    useScenarioTree();
+  const [selected, select] = useState<string | null>(null);
+  const [warning, setWarning] = useState("");
+  const [visible, setVisible] = useState(true);
   const [config, setConfig] = useState(levelDefaults);
   const [lookbackInput, setLookbackInput] = useState(String(levelDefaults.lookback));
   const lookbackValue = Number(lookbackInput);
   const lookbackValid = /^\d+$/.test(lookbackInput) && Number.isSafeInteger(lookbackValue);
   const levels = useMemo(() => keyLevels(bars, config), [bars, config]);
-  const state = useRef({ nodes, selected, editing, visible, levels, timeframe });
-  useEffect(() => {
-    state.current = { nodes, selected, editing, visible, levels, timeframe };
-  }, [nodes, selected, editing, visible, levels, timeframe]);
+  const state = useRef({ nodes, selected, visible, levels });
+  useLayoutEffect(() => {
+    state.current = { nodes, selected, visible, levels };
+  }, [nodes, selected, visible, levels]);
   useEffect(() => {
     older.current = onLoadOlder;
   }, [onLoadOlder]);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(scenarioStorageKey);
-      if (raw) setNodes(parseTree(raw));
-    } catch {
-      setWarning("Unable to restore scenarios. Existing storage has been preserved.");
-      return;
-    }
-    setReady(true);
-  }, []);
-  useEffect(() => {
-    if (!ready) return;
-    try {
-      localStorage.setItem(scenarioStorageKey, JSON.stringify({ version: 1, nodes }));
-    } catch {
-      setWarning("Unable to save scenarios locally.");
-    }
-  }, [nodes, ready]);
   // Interpolate between actual candle timestamps; extrapolate outside loaded history using timeframe duration.
   const logical = (time: number) => {
     const a = applied.current,
@@ -121,24 +108,38 @@ export function ScenarioChart({
     const l = Math.floor(i);
     return stamp(a[l]) + (i - l) * (stamp(a[l + 1]) - stamp(a[l]));
   };
+  // The chart API rounds x-to-logical and only projects integer logical indexes.
+  // Interpolate between adjacent slots so rectangles can move by individual pixels.
+  const timeProjection = () => {
+    const scale = api.current?.chart.timeScale();
+    const zero = scale?.logicalToCoordinate(0 as Logical);
+    const one = scale?.logicalToCoordinate(1 as Logical);
+    if (zero == null || one == null || zero === one) return null;
+    return { zero, spacing: one - zero };
+  };
   const geometry = (n: ScenarioNode): Rect | null => {
     const h = api.current,
       l = logical(n.start),
-      r = logical(n.end);
-    if (!h || l === null || r === null) return null;
-    const ts = h.chart.timeScale(),
-      x = ts.logicalToCoordinate(l as Logical),
-      right = ts.logicalToCoordinate(r as Logical),
+      r = logical(n.end),
+      projection = timeProjection();
+    if (!h || l === null || r === null || !projection) return null;
+    const x = projection.zero + l * projection.spacing,
+      right = projection.zero + r * projection.spacing,
       y = h.series.priceToCoordinate(n.high),
       b = h.series.priceToCoordinate(n.low);
-    return x === null || right === null || y === null || b === null ? null : { x, y, r: right, b };
+    return y === null || b === null ? null : { x, y, r: right, b };
+  };
+  const selectNode = (id: string | null) => {
+    state.current.selected = id;
+    select(id);
   };
   const world = (p: Point) => {
     const h = api.current;
     if (!h) return null;
-    const l = h.chart.timeScale().coordinateToLogical(p.x),
-      price = h.series.coordinateToPrice(p.y),
-      time = l === null ? null : timeAt(l);
+    const projection = timeProjection();
+    if (!projection) return null;
+    const time = timeAt((p.x - projection.zero) / projection.spacing),
+      price = h.series.coordinateToPrice(p.y);
     return time === null || price === null ? null : { time, price };
   };
   const reset = () => {
@@ -172,12 +173,33 @@ export function ScenarioChart({
       priceFormat: { type: "price", precision: 5, minMove: 0.00001 },
     });
     api.current = { chart, series };
+    const rectangles = bindScenarioRectangleInteraction({
+      host: el,
+      chart,
+      geometry,
+      world,
+      snapshot: () => state.current,
+      select: selectNode,
+      commit: (original, bounds) =>
+        setNodes((old) =>
+          old.includes(original) ? old.map((n) => (n === original ? { ...n, ...bounds } : n)) : old,
+        ),
+    });
+    interaction.current = rectangles;
     const rangeChanged = (r: LogicalRange | null) => {
       if (r && r.from < 20 && applied.current.length) older.current();
     };
     chart.timeScale().subscribeVisibleLogicalRangeChange(rangeChanged);
+    let width = el.clientWidth;
+    let height = el.clientHeight;
     const observer = new ResizeObserver(() => {
-      if (el.clientWidth && el.clientHeight) chart.resize(el.clientWidth, el.clientHeight);
+      const nextWidth = el.clientWidth;
+      const nextHeight = el.clientHeight;
+      if (!nextWidth || !nextHeight || (width === nextWidth && height === nextHeight)) return;
+      rectangles.cancel();
+      width = nextWidth;
+      height = nextHeight;
+      chart.resize(width, height);
     });
     observer.observe(el);
     // The overlay follows price-scale gestures as well as time-scale changes, as in the reference prototype.
@@ -225,7 +247,13 @@ export function ScenarioChart({
         );
       }
       if (!s.visible) return;
-      const rects = new Map(s.nodes.map((n) => [n.id, geometry(n)]));
+      const preview = rectangles.preview();
+      const rects = new Map(
+        s.nodes.map((n) => [
+          n.id,
+          geometry(preview?.id === n.id ? { ...n, ...preview.bounds } : n),
+        ]),
+      );
       for (const n of s.nodes) {
         const a = n.parentId && rects.get(n.parentId),
           b = rects.get(n.id);
@@ -282,7 +310,7 @@ export function ScenarioChart({
         ctx.fillStyle = n.color;
         ctx.fillText(n.label, g.x + 5, g.y + 14);
         ctx.restore();
-        if (s.editing && n.id === s.selected) {
+        if (n.id === s.selected) {
           ctx.fillStyle = "#e5e7eb";
           for (const [x, y] of corners(g)) ctx.fillRect(x - 4, y - 4, 8, 8);
         }
@@ -290,6 +318,8 @@ export function ScenarioChart({
     };
     draw();
     return () => {
+      rectangles.dispose();
+      interaction.current = null;
       cancelAnimationFrame(frame);
       observer.disconnect();
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(rangeChanged);
@@ -308,6 +338,7 @@ export function ScenarioChart({
       range = h.chart.timeScale().getVisibleLogicalRange(),
       anchor = previous[0]?.closeTime,
       shift = anchor ? bars.findIndex((b) => b.closeTime === anchor) : -1;
+    if (changed || !bars.length || (shift !== 0 && previous.length)) interaction.current?.cancel();
     applied.current = bars;
     appliedTf.current = timeframe;
     h.series.setData(bars.map((b) => ({ ...b, time: stamp(b) as UTCTimestamp })));
@@ -318,6 +349,7 @@ export function ScenarioChart({
         .setVisibleLogicalRange({ from: range.from + shift, to: range.to + shift });
   }, [bars, timeframe]);
   useEffect(() => {
+    interaction.current?.cancel();
     reset();
   }, [resetLayoutEpoch]);
   const exportTree = () => {
@@ -340,9 +372,17 @@ export function ScenarioChart({
     const w = h.chart.timeScale().width(),
       height = h.chart.panes()[0]?.getHeight() ?? 0,
       rw = Math.min(160, w * 0.25),
-      rh = Math.min(85, height * 0.22),
-      a = world({ x: (w - rw) / 2, y: (height - rh) / 2 }),
-      b = world({ x: (w + rw) / 2, y: (height + rh) / 2 });
+      rh = Math.min(85, height * 0.22);
+    const parent = nodes.find((node) => node.id === parentId);
+    const bounds = parent && geometry(parent);
+    // Start a child beside its parent when there is room for the connector.
+    const left = bounds
+      ? [bounds.r + 24, bounds.x - rw - 24].find((x) => x >= 8 && x + rw <= w - 8)
+      : undefined;
+    const x = left ?? (w - rw) / 2;
+    const y = (height - rh) / 2;
+    const a = world({ x, y });
+    const b = world({ x: x + rw, y: y + rh });
     if (!a || !b || a.time >= b.time || a.price <= b.price) return;
     const id = crypto.randomUUID();
     setNodes((old) => [
@@ -358,67 +398,12 @@ export function ScenarioChart({
         low: b.price,
       },
     ]);
-    select(id);
-    setEditing(true);
+    interaction.current?.cancel();
+    selectNode(id);
     setVisible(true);
   };
-  const point = (e: PointerEvent<HTMLCanvasElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  };
-  const down = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (!editing || gesture.current || e.button !== 0) return;
-    const p = point(e),
-      w = world(p);
-    if (!w) return;
-    for (const n of [...nodes]
-      .sort((a, b) => Number(a.id === selected) - Number(b.id === selected))
-      .reverse()) {
-      const g = geometry(n);
-      if (!g) continue;
-      const handle =
-        corners(g).find(([x, y]) => Math.abs(x - p.x) <= 12 && Math.abs(y - p.y) <= 12)?.[2] ??
-        (p.x >= g.x && p.x <= g.r && p.y >= g.y && p.y <= g.b ? "move" : null);
-      if (!handle) continue;
-      select(n.id);
-      gesture.current = { pointer: e.pointerId, original: n, time: w.time, price: w.price, handle };
-      e.currentTarget.setPointerCapture(e.pointerId);
-      e.preventDefault();
-      return;
-    }
-    select(null);
-  };
-  const move = (e: PointerEvent<HTMLCanvasElement>) => {
-    const g = gesture.current;
-    if (!g || g.pointer !== e.pointerId) return;
-    const w = world(point(e));
-    if (!w) return;
-    const o = g.original,
-      k = g.handle,
-      dt = w.time - g.time,
-      dp = w.price - g.price;
-    update(
-      o.id,
-      k === "move"
-        ? { start: o.start + dt, end: o.end + dt, high: o.high + dp, low: o.low + dp }
-        : {
-            start: k.includes("l") ? Math.min(o.end - 60, o.start + dt) : o.start,
-            end: k.includes("r") ? Math.max(o.start + 60, o.end + dt) : o.end,
-            high: k.includes("t") ? Math.max(o.low + 0.00001, o.high + dp) : o.high,
-            low: k.includes("b") ? Math.min(o.high - 0.00001, o.low + dp) : o.low,
-          },
-    );
-  };
-  const finish = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (gesture.current?.pointer === e.pointerId) gesture.current = null;
-  };
-  const cancelGesture = (e: PointerEvent<HTMLCanvasElement>) => {
-    const active = gesture.current;
-    if (active?.pointer !== e.pointerId) return;
-    update(active.original.id, active.original);
-    gesture.current = null;
-  };
   const focus = () => {
+    interaction.current?.cancel();
     if (!current || !api.current) return;
     const a = logical(current.start),
       b = logical(current.end);
@@ -426,232 +411,192 @@ export function ScenarioChart({
     const pad = Math.max(15, b - a);
     api.current.chart.timeScale().setVisibleLogicalRange({ from: a - pad, to: b + pad });
   };
-  const tree = (parentId: string | null, depth = 0): ReactNode =>
-    nodes
-      .filter((n) => n.parentId === parentId)
-      .map((n) => (
-        <div key={n.id}>
-          <button
-            className={
-              "block max-w-full truncate rounded px-2 py-1 text-left text-xs " +
-              (selected === n.id ? "bg-muted" : "")
-            }
-            style={{ marginLeft: Math.min(depth, 8) * 12, color: n.color }}
-            onClick={() => select(n.id)}
-          >
-            {depth ? "↳ " : ""}
-            {n.label}
-          </button>
-          {tree(n.id, depth + 1)}
-        </div>
-      ));
+  const canAdd = ready && bars.length > 0 && nodes.length < 500;
+  const clearSelection = () => {
+    interaction.current?.cancel();
+    selectNode(null);
+  };
+
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1 text-xs">
-        <Button
-          size="sm"
-          variant={toolbar ? "secondary" : "ghost"}
-          aria-expanded={toolbar}
-          onClick={() => {
-            setToolbar(!toolbar);
-            setEditing(false);
-            gesture.current = null;
-          }}
-        >
-          Scenario editor
+      <header className="analysis-toolbar flex min-w-0 shrink-0 items-center gap-1 border-b bg-card px-2 py-1">
+        {navigation}
+        <div className="flex-1" />
+        <Button size="lg" disabled={!canAdd} onClick={() => add(null)}>
+          <Plus />
+          Add root
         </Button>
-        <label>
-          <input
-            type="checkbox"
-            checked={visible}
-            onChange={(e) => {
-              setVisible(e.target.checked);
-              if (!e.target.checked) setEditing(false);
-            }}
-          />{" "}
-          Show scenarios
-        </label>
-        <span>{levels.length} key levels · One tree shared by M3 and M15</span>
-      </div>
-      {warning && (
-        <div role="alert" className="px-2 text-xs text-destructive">
-          {warning}
-        </div>
-      )}
-      {toolbar && (
-        <div className="max-h-[35vh] shrink-0 overflow-auto border-b p-2 text-xs">
-          <div className="flex flex-wrap gap-1">
-            <Button size="sm" disabled={!ready || !bars.length} onClick={() => add(null)}>
-              + Root
-            </Button>
+        <Button
+          size="icon-lg"
+          variant="ghost"
+          aria-label="Reset chart layout"
+          title="Reset chart layout"
+          onClick={onResetLayout}
+        >
+          <RotateCcw />
+        </Button>
+        <Popover>
+          <PopoverTrigger asChild>
             <Button
-              size="sm"
-              disabled={!ready || !current || !bars.length}
-              onClick={() => add(selected)}
+              size="icon-lg"
+              variant="ghost"
+              aria-label="Scenario settings"
+              title="Scenario settings"
             >
-              + Child branch
+              <Settings2 />
             </Button>
-            <Button
-              size="sm"
-              variant={editing ? "secondary" : "outline"}
-              onClick={() => {
-                setEditing(!editing);
-                setVisible(true);
-              }}
-            >
-              {" "}
-              {editing ? "Navigate" : "Edit rectangles"}
-            </Button>
-            <Button size="sm" disabled={!current} onClick={focus}>
-              Focus
-            </Button>
-            <Button
-              size="sm"
-              disabled={!current}
-              onClick={() => {
-                if (selected && confirm("Delete this node and its descendants?")) {
-                  setNodes((old) => deleteSubtree(old, selected));
-                  select(null);
-                }
-              }}
-            >
-              Delete subtree
-            </Button>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-3">
-            <div className="max-h-32 min-w-32 overflow-auto">
-              {nodes.length ? tree(null) : "No scenarios yet"}
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            className="max-h-[var(--radix-popover-content-available-height)] overflow-y-auto"
+          >
+            <PopoverTitle>Scenario settings</PopoverTitle>
+            <p className="text-xs text-muted-foreground">{status}</p>
+            <label className="flex min-h-8 items-center gap-2">
+              <input
+                type="checkbox"
+                checked={visible}
+                onChange={(event) => {
+                  const show = event.target.checked;
+                  state.current.visible = show;
+                  setVisible(show);
+                  if (!show) clearSelection();
+                }}
+              />
+              Show scenarios
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" disabled={!ready} onClick={exportTree}>
+                Export tree
+              </Button>
+              <label className="grid w-full gap-1">
+                Import tree{" "}
+                <input
+                  type="file"
+                  disabled={!ready}
+                  className="w-full text-xs"
+                  accept="application/json,.json"
+                  onChange={async (e) => {
+                    const input = e.currentTarget,
+                      file = input.files?.[0];
+                    if (!file) return;
+                    try {
+                      const next = parseTree(await file.text());
+                      if (nodes.length && !confirm("Replace existing scenario tree?")) return;
+                      interaction.current?.cancel();
+                      setNodes(next);
+                      selectNode(null);
+                      setWarning("");
+                    } catch {
+                      setWarning("Invalid scenario tree import.");
+                    } finally {
+                      input.value = "";
+                    }
+                  }}
+                />
+              </label>
             </div>
-            {current && (
-              <div className="flex flex-wrap items-start gap-2">
+            {ready && hasBrowserTree && nodes.length === 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  try {
+                    importBrowserTree();
+                    setWarning("");
+                  } catch {
+                    setWarning("Unable to import scenarios from this browser.");
+                  }
+                }}
+              >
+                Import scenarios from this browser
+              </Button>
+            )}
+            <details className="mt-2">
+              <summary>Key-level settings</summary>
+              <label className="mt-2 block">
+                Lookback bars (0 = all loaded){" "}
                 <input
-                  aria-label="Node label"
-                  className="rounded border bg-background p-1"
-                  value={current.label}
-                  onChange={(e) => update(current.id, { label: e.target.value })}
+                  className="w-24 rounded border bg-background"
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={lookbackInput}
+                  aria-invalid={!lookbackValid}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setLookbackInput(value);
+                    const count = Number(value);
+                    if (/^\d+$/.test(value) && Number.isSafeInteger(count))
+                      setConfig((old) => ({ ...old, lookback: count }));
+                  }}
                 />
-                <input
-                  aria-label="Node color"
-                  type="color"
-                  value={current.color}
-                  onChange={(e) => update(current.id, { color: e.target.value })}
-                />
-                {(["start", "end", "low", "high"] as const).map((field) => (
-                  <label key={field} className="flex flex-col gap-1">
-                    {field === "start" || field === "end" ? `${field} (UTC seconds)` : field}
+              </label>
+              {!lookbackValid && (
+                <p role="alert" className="text-destructive">
+                  Enter a non-negative whole number.
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["swing", "Swing window", 2, 40, 1],
+                    ["bandwidth", "Half-width (pips)", 0.3, 4, 0.1],
+                    ["weight", "Swing weight (%)", 0, 100, 5],
+                    ["maxLevels", "Max levels", 1, 20, 1],
+                    ["minVisits", "Min visits", 1, 20, 1],
+                  ] as const
+                ).map(([k, label, min, max, step]) => (
+                  <label key={k}>
+                    {label}{" "}
                     <input
-                      key={`${current.id}:${field}:${current[field]}`}
+                      className="w-16 rounded border bg-background"
                       type="number"
-                      step="any"
-                      className="w-32 rounded border bg-background p-1"
-                      defaultValue={current[field]}
-                      onBlur={(e) => {
-                        const value = e.currentTarget.valueAsNumber;
-                        const valid =
-                          Number.isFinite(value) &&
-                          (field === "start"
-                            ? value < current.end
-                            : field === "end"
-                              ? value > current.start
-                              : field === "low"
-                                ? value < current.high
-                                : value > current.low);
-                        if (valid) {
-                          update(current.id, { [field]: value });
-                        } else {
-                          e.currentTarget.value = String(current[field]);
-                          setWarning("Invalid scenario bounds.");
-                        }
+                      min={min}
+                      max={max}
+                      step={step}
+                      value={config[k]}
+                      onChange={(e) => {
+                        const v = e.target.valueAsNumber;
+                        if (Number.isFinite(v) && v >= min && v <= max)
+                          setConfig((old) => ({ ...old, [k]: step === 1 ? Math.round(v) : v }));
                       }}
                     />
                   </label>
                 ))}
               </div>
-            )}
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={!ready} onClick={exportTree}>
+            </details>
+          </PopoverContent>
+        </Popover>
+      </header>
+      {statusError && (
+        <div role="alert" className="shrink-0 px-2 py-1 text-xs text-destructive">
+          {status}
+        </div>
+      )}
+      {issue && (
+        <div className="flex shrink-0 items-center gap-2 px-2 py-1 text-xs text-destructive">
+          <span role="alert">
+            {issue === "load"
+              ? "Unable to load scenarios."
+              : issue === "conflict"
+                ? "Scenarios changed in another session. Export your edits before reloading."
+                : "Unable to save scenario edits."}
+          </span>
+          {issue === "conflict" ? (
+            <Button size="xs" variant="outline" onClick={exportTree}>
               Export tree
             </Button>
-            <label>
-              Import tree{" "}
-              <input
-                type="file"
-                accept="application/json,.json"
-                onChange={async (e) => {
-                  const input = e.currentTarget,
-                    file = input.files?.[0];
-                  if (!file) return;
-                  try {
-                    const next = parseTree(await file.text());
-                    if (nodes.length && !confirm("Replace existing scenario tree?")) return;
-                    setNodes(next);
-                    select(null);
-                    setReady(true);
-                    setWarning("");
-                  } catch {
-                    setWarning("Invalid scenario tree import.");
-                  } finally {
-                    input.value = "";
-                  }
-                }}
-              />
-            </label>
-          </div>
-          <details className="mt-2">
-            <summary>Key-level settings</summary>
-            <label className="mt-2 block">
-              Lookback bars (0 = all loaded){" "}
-              <input
-                className="w-24 rounded border bg-background"
-                type="number"
-                min={0}
-                step={1}
-                value={lookbackInput}
-                aria-invalid={!lookbackValid}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setLookbackInput(value);
-                  const count = Number(value);
-                  if (/^\d+$/.test(value) && Number.isSafeInteger(count))
-                    setConfig((old) => ({ ...old, lookback: count }));
-                }}
-              />
-            </label>
-            {!lookbackValid && (
-              <p role="alert" className="text-destructive">
-                Enter a non-negative whole number.
-              </p>
-            )}
-            <div className="flex flex-wrap gap-3">
-              {(
-                [
-                  ["swing", "Swing window", 2, 40, 1],
-                  ["bandwidth", "Half-width (pips)", 0.3, 4, 0.1],
-                  ["weight", "Swing weight (%)", 0, 100, 5],
-                  ["maxLevels", "Max levels", 1, 20, 1],
-                  ["minVisits", "Min visits", 1, 20, 1],
-                ] as const
-              ).map(([k, label, min, max, step]) => (
-                <label key={k}>
-                  {label}{" "}
-                  <input
-                    className="w-16 rounded border bg-background"
-                    type="number"
-                    min={min}
-                    max={max}
-                    step={step}
-                    value={config[k]}
-                    onChange={(e) => {
-                      const v = e.target.valueAsNumber;
-                      if (Number.isFinite(v) && v >= min && v <= max)
-                        setConfig((old) => ({ ...old, [k]: step === 1 ? Math.round(v) : v }));
-                    }}
-                  />
-                </label>
-              ))}
-            </div>
-          </details>
+          ) : (
+            <Button size="xs" variant="outline" onClick={retry}>
+              Retry
+            </Button>
+          )}
+        </div>
+      )}
+      {warning && (
+        <div role="alert" className="shrink-0 px-2 py-1 text-xs text-destructive">
+          {warning}
         </div>
       )}
       <div className="relative min-h-0 flex-1">
@@ -663,17 +608,107 @@ export function ScenarioChart({
         />
         <canvas
           ref={canvas}
-          className="absolute left-0 top-0 z-10"
-          style={{ pointerEvents: editing && visible ? "auto" : "none", touchAction: "none" }}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={finish}
-          onPointerCancel={cancelGesture}
-          onLostPointerCapture={cancelGesture}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 z-10"
         />
+        {visible && current && (
+          <div className="pointer-events-none absolute inset-x-2 bottom-10 z-20 flex justify-center">
+            <div
+              role="group"
+              aria-label="Selected scenario actions"
+              className="pointer-events-auto flex max-w-full items-center gap-0.5 rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+            >
+              <span
+                title={current.label}
+                className="flex min-w-0 items-center gap-1.5 px-1.5 text-xs sm:px-2"
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: current.color }}
+                />
+                <span className="max-w-36 truncate">{current.label || "Untitled"}</span>
+              </span>
+              <Button
+                size="icon-lg"
+                variant="ghost"
+                aria-label="Add child branch"
+                title="Add child branch"
+                disabled={!canAdd}
+                onClick={() => add(current.id)}
+              >
+                <GitBranchPlus />
+              </Button>
+              <Popover key={current.id}>
+                <PopoverTrigger asChild>
+                  <Button
+                    size="icon-lg"
+                    variant="ghost"
+                    aria-label="Edit label and color"
+                    title="Edit label and color"
+                  >
+                    <Pencil />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent side="top" sideOffset={10} className="max-w-[calc(100vw-1rem)]">
+                  <PopoverTitle>Scenario appearance</PopoverTitle>
+                  <label className="grid gap-1 text-xs">
+                    Label
+                    <input
+                      className="h-9 min-w-0 rounded border bg-background px-2 text-base"
+                      value={current.label}
+                      onChange={(event) => update(current.id, { label: event.target.value })}
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-2 text-xs">
+                    Color
+                    <input
+                      className="h-9 w-12 cursor-pointer rounded border bg-background p-1"
+                      type="color"
+                      value={current.color}
+                      onChange={(event) => update(current.id, { color: event.target.value })}
+                    />
+                  </label>
+                </PopoverContent>
+              </Popover>
+              <Button
+                size="icon-lg"
+                variant="ghost"
+                aria-label="Focus scenario"
+                title="Focus scenario"
+                onClick={focus}
+              >
+                <Crosshair />
+              </Button>
+              <Button
+                size="icon-lg"
+                variant="ghost"
+                className="text-destructive hover:text-destructive"
+                aria-label="Delete subtree"
+                title="Delete subtree"
+                onClick={() => {
+                  if (!confirm("Delete this node and its descendants?")) return;
+                  setNodes((old) => deleteSubtree(old, current.id));
+                  clearSelection();
+                }}
+              >
+                <Trash2 />
+              </Button>
+              <Button
+                size="icon-lg"
+                variant="ghost"
+                aria-label="Clear scenario selection"
+                title="Clear scenario selection"
+                onClick={clearSelection}
+              >
+                <X />
+              </Button>
+            </div>
+          </div>
+        )}
         {!bars.length && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-muted-foreground">
-            No candles available
+            {statusError ? "No candles available" : status}
           </div>
         )}
       </div>

@@ -1,13 +1,11 @@
 import type { RefObject } from "react";
-import type { ChartHandle } from "./price-chart-handle";
 
-/** Owns chart-relative coordinates, pointer capture, and pointer-specific hit tolerance. */
+/** Owns chart-relative coordinates and pointer capture. */
 export class ChartPointerAdapter {
   private rectCache: DOMRect | null = null;
   private capturedPointerId: number | null = null;
 
   constructor(
-    private readonly handle: ChartHandle,
     private readonly chartEl: HTMLElement,
     private readonly captureElRef: RefObject<HTMLElement | null>,
   ) {}
@@ -59,9 +57,5 @@ export class ChartPointerAdapter {
       }
     }
     this.rectCache = null;
-  }
-
-  setHitBoost(coarse: boolean): void {
-    this.handle.primitives.setHitBoost(coarse ? 1.75 : 1);
   }
 }

@@ -1,3 +1,4 @@
+import { verifyScenarios } from "./scenarios.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -7,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const output = path.join(root, "artifacts/browser");
+const scenarios = process.argv.includes("--scenarios");
+const output = path.join(root, "artifacts/browser", ...(scenarios ? ["scenarios"] : []));
 const origin = "http://127.0.0.1:4317";
 const fakeSupabase = "https://workspace-fixtures.invalid";
 const env = {
@@ -163,6 +165,23 @@ try {
     page.on("pageerror", (error) => errors.push(error.message));
     await setup(page);
     try {
+      if (scenarios) {
+        await verifyScenarios(page, origin, v.mobile, path.join(output, v.name + ".png"));
+        // The fixture's localhost auth bypass changes the shell during hydration.
+        assert.deepEqual(
+          errors.filter(
+            (message) =>
+              !(
+                message.startsWith("Hydration failed") &&
+                message.includes("<AppHeader>") &&
+                message.includes("/bull-bear.jpg")
+              ),
+          ),
+          [],
+        );
+        report.push({ viewport: v.name, status: "passed" });
+        continue;
+      }
       await page.goto(origin + "/trading-dashboard");
       const initial = await geometry(page, 4);
       const canvasBefore = await page

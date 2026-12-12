@@ -147,7 +147,7 @@ export function createChartInteractionComposition(input: {
 
   refs.chartElRef.current = chartEl;
 
-  const pointer = new ChartPointerAdapter(handle, chartEl, refs.pointerCaptureElRef);
+  const pointer = new ChartPointerAdapter(chartEl, refs.pointerCaptureElRef);
   const creationPointer = new CreationPointerSession(
     (screen) => clickToPoint(handle, screen, refs.candlesRef.current),
     TAP_MOVE_THRESHOLD_PX,
@@ -218,7 +218,9 @@ export function createChartInteractionComposition(input: {
   refs.selectionSessionRef.current = selectionRuntime;
 
   const applyPointerHitBoost = (event: PointerEvent) =>
-    pointer.setHitBoost(isCoarsePointerEvent(event, refs.pointerCoarseRef.current));
+    handle.primitives.setHitBoost(
+      isCoarsePointerEvent(event, refs.pointerCoarseRef.current) ? 1.75 : 1,
+    );
 
   const isCoarsePointer = (event: PointerEvent) =>
     isCoarsePointerEvent(event, refs.pointerCoarseRef.current);
