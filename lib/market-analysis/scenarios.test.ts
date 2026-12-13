@@ -12,7 +12,12 @@ const root = {
   high: 2,
 };
 test("tree round trip and descendant deletion", () => {
-  const child = { ...root, id: "child", parentId: "root" };
+  const child = {
+    ...root,
+    id: "child",
+    parentId: "root",
+    description: "Wait for a retest.\nCheck the close.",
+  };
   const nodes = [root, child];
   assert.deepEqual(parseTree(JSON.stringify({ version: 1, nodes })), nodes);
   assert.deepEqual(deleteSubtree(nodes, "root"), []);
@@ -27,6 +32,7 @@ test("reject malformed and duplicate scenario nodes", () => {
     [{ ...root, id: "" }],
     [root, root],
     [{ ...root, color: null }],
+    [{ ...root, description: 42 }],
     [{ ...root, start: root.end }],
   ]) {
     assert.throws(() => parseTree(JSON.stringify({ version: 1, nodes })));
