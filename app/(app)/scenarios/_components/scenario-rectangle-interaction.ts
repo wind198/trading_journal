@@ -4,7 +4,7 @@ import { ChartPointerAdapter } from "../../trading-dashboard/_components/chart/c
 import { isCoarsePointerEvent } from "../../trading-dashboard/_components/chart/chart-pointer-gesture";
 import {
   hitScenarioRectangle,
-  moveScenarioBounds,
+  dragScenarioRectangle,
   type Point,
   type Rect,
   type RectangleHandle,
@@ -18,7 +18,9 @@ type Gesture = {
   handle: RectangleHandle;
   start: Point;
   slop: number;
-  preview: ScenarioBounds | null;
+  rect: Rect;
+  point: Point;
+  dragging: boolean;
 };
 
 export function bindScenarioRectangleInteraction({
@@ -59,22 +61,21 @@ export function bindScenarioRectangleInteraction({
   const inPane = (p: Point) =>
     p.x >= 0 && p.x < timeScale.width() && p.y >= 0 && p.y < (chart.panes()[0]?.getHeight() ?? 0);
 
-  const previewAt = (event: PointerEvent, gesture: Gesture) => {
-    const point = pointer.localPoint(event);
-    if (Math.hypot(point.x - gesture.start.x, point.y - gesture.start.y) <= gesture.slop)
-      return null;
-    const origin = world(gesture.start);
-    const next = world(point);
-    return (
-      origin &&
-      next &&
-      moveScenarioBounds(
-        gesture.node,
-        gesture.handle,
-        next.time - origin.time,
-        next.price - origin.price,
-      )
-    );
+  const trackPointer = (event: PointerEvent, gesture: Gesture) => {
+    gesture.point = pointer.localPoint(event);
+    gesture.dragging ||=
+      Math.hypot(gesture.point.x - gesture.start.x, gesture.point.y - gesture.start.y) >
+      gesture.slop;
+  };
+
+  const previewBounds = (gesture: Gesture) => {
+    if (!gesture.dragging) return null;
+    const delta = {
+      x: gesture.point.x - gesture.start.x,
+      y: gesture.point.y - gesture.start.y,
+    };
+    if (delta.x === 0 && delta.y === 0) return null;
+    return dragScenarioRectangle(gesture.node, gesture.handle, gesture.rect, delta, world);
   };
 
   host.addEventListener(
@@ -87,7 +88,8 @@ export function bindScenarioRectangleInteraction({
       if (!inPane(point)) return;
       const coarse = isCoarsePointerEvent(event, coarsePointer.matches);
       const hit = hitScenarioRectangle(state.nodes, state.selected, geometry, point, coarse);
-      if (!hit || !world(point)) return;
+      const rect = hit && geometry(hit.node);
+      if (!hit || !rect || !world(point)) return;
       pointer.capture(event, host);
       active = {
         pointerId: event.pointerId,
@@ -95,7 +97,9 @@ export function bindScenarioRectangleInteraction({
         handle: hit.handle,
         start: point,
         slop: coarse ? 12 : 3,
-        preview: null,
+        rect,
+        point,
+        dragging: false,
       };
       ownedTouch = event.pointerType === "touch";
       select(hit.node.id);
@@ -108,7 +112,7 @@ export function bindScenarioRectangleInteraction({
   host.addEventListener(
     "pointermove",
     (event) => {
-      if (active?.pointerId === event.pointerId) active.preview = previewAt(event, active);
+      if (active?.pointerId === event.pointerId) trackPointer(event, active);
     },
     capture,
   );
@@ -118,7 +122,8 @@ export function bindScenarioRectangleInteraction({
     (event) => {
       const gesture = active;
       if (!gesture || gesture.pointerId !== event.pointerId) return;
-      const bounds = previewAt(event, gesture);
+      trackPointer(event, gesture);
+      const bounds = previewBounds(gesture);
       cancel();
       if (bounds) commit(gesture.node, bounds);
     },
@@ -229,7 +234,10 @@ export function bindScenarioRectangleInteraction({
 
   return {
     cancel,
-    preview: () => active?.preview && { id: active.node.id, bounds: active.preview },
+    preview: () => {
+      const bounds = active && previewBounds(active);
+      return active && bounds ? { id: active.node.id, bounds } : null;
+    },
     dispose: () => {
       listeners.abort();
       chart.unsubscribeClick(chartClick);

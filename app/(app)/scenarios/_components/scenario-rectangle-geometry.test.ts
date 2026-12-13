@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hitScenarioRectangle, moveScenarioBounds } from "./scenario-rectangle-geometry";
+import {
+  dragScenarioRectangle,
+  hitScenarioRectangle,
+  moveScenarioBounds,
+} from "./scenario-rectangle-geometry";
 
 const node = {
   id: "parent",
@@ -37,20 +41,45 @@ test("tight rectangles still have a move target and choose nearest corner", () =
 });
 
 test("bounds edits preserve opposite corners, clamp crossing, and accept existing narrow nodes", () => {
-  assert.deepEqual(moveScenarioBounds(node, "move", 10, -0.5), {
-    start: 110,
-    end: 210,
-    high: 1.5,
-    low: 0.5,
-  });
-  assert.deepEqual(moveScenarioBounds(node, "lt", 999, -10), {
+  assert.deepEqual(
+    moveScenarioBounds(node, "move", { start: 110, end: 210, high: 1.5, low: 0.5 }),
+    {
+      start: 110,
+      end: 210,
+      high: 1.5,
+      low: 0.5,
+    },
+  );
+  assert.deepEqual(moveScenarioBounds(node, "lt", { ...node, start: 1099, high: -8 }), {
     start: 140,
     end: 200,
     high: 1.00001,
     low: 1,
   });
-  assert.equal(moveScenarioBounds(node, "move", Infinity, 0), null);
-  assert.equal(moveScenarioBounds(node, "lt", 0, 0), null);
+  assert.equal(moveScenarioBounds(node, "move", { ...node, start: Infinity }), null);
+  assert.equal(moveScenarioBounds(node, "lt", node), null);
   const narrow = { start: 100, end: 110, high: 1.000001, low: 1 };
-  assert.equal(moveScenarioBounds(narrow, "lt", 20, -1), null);
+  assert.equal(moveScenarioBounds(narrow, "lt", { ...narrow, start: 120, high: 0.000001 }), null);
+});
+
+test("a held drag follows displaced edges across a nonlinear time scale", () => {
+  const world = ({ x, y }: { x: number; y: number }) => ({
+    time: x <= 50 ? 5 * x : 250 + 40 * (x - 50),
+    price: 130 - y,
+  });
+  const rect = { x: 20, y: 30, r: 40, b: 50 };
+  const original = { start: 100, end: 200, high: 100, low: 80 };
+  const delta = { x: 20, y: 10 };
+  assert.deepEqual(dragScenarioRectangle(original, "move", rect, delta, world), {
+    start: 200,
+    end: 650,
+    high: 90,
+    low: 70,
+  });
+  assert.deepEqual(dragScenarioRectangle(original, "rb", rect, delta, world), {
+    start: 100,
+    end: 650,
+    high: 100,
+    low: 70,
+  });
 });

@@ -36,6 +36,7 @@ import { defaultChartLayout } from "../../trading-dashboard/_lib/chart/chart-def
 import { corners, type Point, type Rect } from "./scenario-rectangle-geometry";
 import { bindScenarioRectangleInteraction } from "./scenario-rectangle-interaction";
 import { scenarioDescriptionLines } from "./scenario-description";
+import { createScenarioTimeMapping } from "./scenario-time-mapping";
 import { useScenarioTree } from "./use-scenario-tree";
 
 const stamp = (b: Bar) => Date.parse(b.closeTime) / 1000;
@@ -63,6 +64,7 @@ export function ScenarioChart({
   const api = useRef<{ chart: IChartApi; series: ISeriesApi<"Candlestick"> } | null>(null);
   const applied = useRef<readonly Bar[]>([]),
     appliedTf = useRef<Timeframe>(timeframe);
+  const timeMapping = useRef<ReturnType<typeof createScenarioTimeMapping>>(null);
   const older = useRef(onLoadOlder),
     interaction = useRef<ReturnType<typeof bindScenarioRectangleInteraction> | null>(null);
   const { nodes, setNodes, ready, issue, retry, hasBrowserTree, importBrowserTree } =
@@ -82,33 +84,6 @@ export function ScenarioChart({
   useEffect(() => {
     older.current = onLoadOlder;
   }, [onLoadOlder]);
-  // Interpolate between actual candle timestamps; extrapolate outside loaded history using timeframe duration.
-  const logical = (time: number) => {
-    const a = applied.current,
-      n = a.length,
-      step = appliedTf.current === "M3" ? 180 : 900;
-    if (!n) return null;
-    if (time <= stamp(a[0])) return (time - stamp(a[0])) / step;
-    if (time >= stamp(a[n - 1])) return n - 1 + (time - stamp(a[n - 1])) / step;
-    let l = 0,
-      r = n - 1;
-    while (r - l > 1) {
-      const m = (l + r) >> 1;
-      if (stamp(a[m]) <= time) l = m;
-      else r = m;
-    }
-    return l + (time - stamp(a[l])) / (stamp(a[r]) - stamp(a[l]));
-  };
-  const timeAt = (i: number) => {
-    const a = applied.current,
-      n = a.length,
-      step = appliedTf.current === "M3" ? 180 : 900;
-    if (!n) return null;
-    if (i <= 0) return stamp(a[0]) + i * step;
-    if (i >= n - 1) return stamp(a[n - 1]) + (i - n + 1) * step;
-    const l = Math.floor(i);
-    return stamp(a[l]) + (i - l) * (stamp(a[l + 1]) - stamp(a[l]));
-  };
   // The chart API rounds x-to-logical and only projects integer logical indexes.
   // Interpolate between adjacent slots so rectangles can move by individual pixels.
   const timeProjection = () => {
@@ -120,10 +95,10 @@ export function ScenarioChart({
   };
   const geometry = (n: ScenarioNode): Rect | null => {
     const h = api.current,
-      l = logical(n.start),
-      r = logical(n.end),
+      l = timeMapping.current?.logicalAtTime(n.start),
+      r = timeMapping.current?.logicalAtTime(n.end),
       projection = timeProjection();
-    if (!h || l === null || r === null || !projection) return null;
+    if (!h || l === undefined || r === undefined || !projection) return null;
     const x = projection.zero + l * projection.spacing,
       right = projection.zero + r * projection.spacing,
       y = h.series.priceToCoordinate(n.high),
@@ -139,9 +114,9 @@ export function ScenarioChart({
     if (!h) return null;
     const projection = timeProjection();
     if (!projection) return null;
-    const time = timeAt((p.x - projection.zero) / projection.spacing),
+    const time = timeMapping.current?.timeAtLogical((p.x - projection.zero) / projection.spacing),
       price = h.series.coordinateToPrice(p.y);
-    return time === null || price === null ? null : { time, price };
+    return time === undefined || price === null ? null : { time, price };
   };
   const reset = () => {
     const h = api.current;
@@ -343,6 +318,7 @@ export function ScenarioChart({
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(rangeChanged);
       api.current = null;
       applied.current = [];
+      timeMapping.current = null;
       chart.remove();
     };
     // Chart lifetime is independent of profile data and React state; drawing reads refs.
@@ -356,10 +332,12 @@ export function ScenarioChart({
       range = h.chart.timeScale().getVisibleLogicalRange(),
       anchor = previous[0]?.closeTime,
       shift = anchor ? bars.findIndex((b) => b.closeTime === anchor) : -1;
-    if (changed || !bars.length || (shift !== 0 && previous.length)) interaction.current?.cancel();
+    if (changed || !bars.length || (shift < 0 && previous.length)) interaction.current?.cancel();
     applied.current = bars;
     appliedTf.current = timeframe;
-    h.series.setData(bars.map((b) => ({ ...b, time: stamp(b) as UTCTimestamp })));
+    const candles = bars.map((b) => ({ ...b, time: stamp(b) as UTCTimestamp }));
+    timeMapping.current = createScenarioTimeMapping(candles, timeframe);
+    h.series.setData(candles);
     if (changed || !previous.length) reset();
     else if (range && shift > 0)
       h.chart
@@ -423,9 +401,9 @@ export function ScenarioChart({
   const focus = () => {
     interaction.current?.cancel();
     if (!current || !api.current) return;
-    const a = logical(current.start),
-      b = logical(current.end);
-    if (a === null || b === null) return;
+    const a = timeMapping.current?.logicalAtTime(current.start),
+      b = timeMapping.current?.logicalAtTime(current.end);
+    if (a === undefined || b === undefined) return;
     const pad = Math.max(15, b - a);
     api.current.chart.timeScale().setVisibleLogicalRange({ from: a - pad, to: b + pad });
   };

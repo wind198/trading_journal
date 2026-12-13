@@ -57,20 +57,19 @@ export function hitScenarioRectangle(
 export function moveScenarioBounds(
   original: ScenarioBounds,
   handle: RectangleHandle,
-  dt: number,
-  dp: number,
+  target: ScenarioBounds,
 ): ScenarioBounds | null {
   const { start, end, high, low } = original;
   const minTime = Math.min(60, end - start);
   const minPrice = Math.min(0.00001, high - low);
   const bounds =
     handle === "move"
-      ? { start: start + dt, end: end + dt, high: high + dp, low: low + dp }
+      ? target
       : {
-          start: handle[0] === "l" ? Math.min(end - minTime, start + dt) : start,
-          end: handle[0] === "r" ? Math.max(start + minTime, end + dt) : end,
-          high: handle[1] === "t" ? Math.max(low + minPrice, high + dp) : high,
-          low: handle[1] === "b" ? Math.min(high - minPrice, low + dp) : low,
+          start: handle[0] === "l" ? Math.min(end - minTime, target.start) : start,
+          end: handle[0] === "r" ? Math.max(start + minTime, target.end) : end,
+          high: handle[1] === "t" ? Math.max(low + minPrice, target.high) : high,
+          low: handle[1] === "b" ? Math.min(high - minPrice, target.low) : low,
         };
   if (
     !Object.values(bounds).every(Number.isFinite) ||
@@ -81,4 +80,23 @@ export function moveScenarioBounds(
   if (bounds.start === start && bounds.end === end && bounds.high === high && bounds.low === low)
     return null;
   return bounds;
+}
+
+/** Project the displaced edges independently because time is nonlinear across gaps. */
+export function dragScenarioRectangle(
+  node: ScenarioBounds,
+  handle: RectangleHandle,
+  rect: Rect,
+  delta: Point,
+  world: (point: Point) => { time: number; price: number } | null,
+): ScenarioBounds | null {
+  const left = world({ x: rect.x + delta.x, y: rect.y + delta.y });
+  const right = world({ x: rect.r + delta.x, y: rect.b + delta.y });
+  if (!left || !right) return null;
+  return moveScenarioBounds(node, handle, {
+    start: left.time,
+    end: right.time,
+    high: left.price,
+    low: right.price,
+  });
 }
