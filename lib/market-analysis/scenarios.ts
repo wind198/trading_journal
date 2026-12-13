@@ -99,6 +99,7 @@ export interface ScenarioNode {
   id: string;
   parentId: string | null;
   label: string;
+  description?: string;
   color: string;
   start: number;
   end: number;
@@ -119,6 +120,7 @@ export function parseTree(raw: string): ScenarioNode[] {
       !n.id ||
       ids.has(n.id) ||
       typeof n.label !== "string" ||
+      (n.description !== undefined && typeof n.description !== "string") ||
       typeof n.color !== "string" ||
       !/^#[0-9a-f]{6}$/i.test(n.color) ||
       ![n.start, n.end, n.low, n.high].every(Number.isFinite) ||

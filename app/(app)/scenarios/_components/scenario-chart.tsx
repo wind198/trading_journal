@@ -35,6 +35,7 @@ import { defaultChartLayout } from "../../trading-dashboard/_lib/chart/chart-def
 
 import { corners, type Point, type Rect } from "./scenario-rectangle-geometry";
 import { bindScenarioRectangleInteraction } from "./scenario-rectangle-interaction";
+import { scenarioDescriptionLines } from "./scenario-description";
 import { useScenarioTree } from "./use-scenario-tree";
 
 const stamp = (b: Bar) => Date.parse(b.closeTime) / 1000;
@@ -296,7 +297,7 @@ export function ScenarioChart({
         (a, b) => Number(a.id === s.selected) - Number(b.id === s.selected),
       )) {
         const g = rects.get(n.id);
-        if (!g) continue;
+        if (!g || g.r < 0 || g.b < 0 || g.x > w || g.y > h) continue;
         ctx.fillStyle = n.color + "29";
         ctx.strokeStyle = n.color;
         ctx.lineWidth = n.id === s.selected ? 2.5 : 1.5;
@@ -309,6 +310,23 @@ export function ScenarioChart({
         ctx.font = "bold 12px system-ui";
         ctx.fillStyle = n.color;
         ctx.fillText(n.label, g.x + 5, g.y + 14);
+        if (n.description) {
+          const firstBaseline = 29;
+          const lineHeight = 14;
+          const lastBaseline = Math.min(g.b - 5, h) - g.y;
+          const maxLines = 1 + Math.floor((lastBaseline - firstBaseline) / lineHeight);
+          ctx.font = "12px system-ui";
+          ctx.fillStyle = color("--foreground");
+          const lines = scenarioDescriptionLines(
+            n.description,
+            g.r - g.x - 10,
+            maxLines,
+            (text) => ctx.measureText(text).width,
+          );
+          lines.forEach((line, index) => {
+            ctx.fillText(line, g.x + 5, g.y + firstBaseline + index * lineHeight);
+          });
+        }
         ctx.restore();
         if (n.id === s.selected) {
           ctx.fillStyle = "#e5e7eb";
@@ -644,20 +662,35 @@ export function ScenarioChart({
                   <Button
                     size="icon-lg"
                     variant="ghost"
-                    aria-label="Edit label and color"
-                    title="Edit label and color"
+                    aria-label="Edit scenario details"
+                    title="Edit scenario details"
                   >
                     <Pencil />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent side="top" sideOffset={10} className="max-w-[calc(100vw-1rem)]">
-                  <PopoverTitle>Scenario appearance</PopoverTitle>
+                <PopoverContent
+                  side="top"
+                  sideOffset={10}
+                  className="max-h-[var(--radix-popover-content-available-height)] max-w-[calc(100vw-1rem)] overflow-y-auto"
+                >
+                  <PopoverTitle>Scenario details</PopoverTitle>
                   <label className="grid gap-1 text-xs">
                     Label
                     <input
                       className="h-9 min-w-0 rounded border bg-background px-2 text-base"
                       value={current.label}
                       onChange={(event) => update(current.id, { label: event.target.value })}
+                    />
+                  </label>
+                  <label className="grid gap-1 text-xs">
+                    Description (optional)
+                    <textarea
+                      className="min-h-20 min-w-0 resize-y rounded border bg-background px-2 py-1.5 text-base"
+                      rows={3}
+                      value={current.description ?? ""}
+                      onChange={(event) =>
+                        update(current.id, { description: event.target.value || undefined })
+                      }
                     />
                   </label>
                   <label className="flex items-center justify-between gap-2 text-xs">

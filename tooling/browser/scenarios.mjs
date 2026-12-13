@@ -183,10 +183,33 @@ export async function verifyScenarios(page, origin, mobile, screenshot) {
   const restored = center(await outline());
   await down(restored);
   await up();
-  await actions.getByRole("button", { name: "Edit label and color" }).click();
+  await actions.getByRole("button", { name: "Edit scenario details" }).click();
   await page.getByRole("textbox", { name: "Label" }).fill("Updated scenario");
+  await page.evaluate(() => {
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      if (this.canvas.getAttribute("aria-hidden") === "true" && /^Retest/u.test(text)) {
+        this.canvas.dataset.descriptionRendered = text;
+      }
+      return fillText.call(this, text, ...args);
+    };
+  });
+  const description = "Retest first.\nWatch the close.";
+  await page.getByRole("textbox", { name: "Description (optional)" }).fill(description);
   await page.keyboard.press("Escape");
+  await page.waitForFunction(
+    (key) =>
+      JSON.parse(localStorage.getItem(key)).nodes[0].description ===
+      "Retest first.\nWatch the close.",
+    storageKey,
+  );
   assert.equal(node(await commitAfter(committed)).label, "Updated scenario");
+  await page.waitForFunction(() =>
+    document
+      .querySelector('canvas[aria-hidden="true"]')
+      .dataset.descriptionRendered?.startsWith("Retest"),
+  );
+  await page.screenshot({ path: screenshot });
   const renamed = await readTree();
   await actions.getByRole("button", { name: "Add child branch" }).click();
   const withChild = await commitAfter(renamed);
