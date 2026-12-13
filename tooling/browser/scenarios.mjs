@@ -90,6 +90,13 @@ export async function verifyScenarios(page, origin, mobile, screenshot) {
 
   const from = center(initial);
   await down(from);
+  if (!mobile) {
+    await move({ x: from.x + 16, y: from.y + 10 });
+    await frame();
+    const halfway = await outline();
+    assert.ok(Math.abs(halfway.x - initial.x - 16) <= 3);
+    assert.ok(Math.abs(halfway.y - initial.y - 10) <= 3);
+  }
   await move({ x: from.x + 36, y: from.y + 26 });
   await frame();
   assert.equal(await readTree(), original, "Drag preview must not persist");
@@ -108,6 +115,13 @@ export async function verifyScenarios(page, origin, mobile, screenshot) {
   const afterMove = await outline();
   await down({ x: afterMove.x, y: afterMove.y });
   await move({ x: afterMove.x - 24, y: afterMove.y - 25 });
+  await frame();
+  assert.equal(await readTree(), moved, "Resize preview must not persist");
+  const resizePreview = await outline();
+  assert.ok(Math.abs(resizePreview.x - afterMove.x + 24) <= 3);
+  assert.ok(Math.abs(resizePreview.y - afterMove.y + 25) <= 3);
+  assert.ok(Math.abs(resizePreview.x + resizePreview.w - afterMove.x - afterMove.w) <= 3);
+  assert.ok(Math.abs(resizePreview.y + resizePreview.h - afterMove.y - afterMove.h) <= 3);
   await up();
   const resized = await commitAfter(moved);
   assert.ok(node(resized).start < node(moved).start);
