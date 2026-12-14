@@ -1,5 +1,7 @@
 "use client";
 
+import { createClient } from "@/lib/supabase/client";
+import { openCloudTimeTable, TimeTableConflict } from "../_lib/cloud-storage";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -43,36 +45,94 @@ export function TimeTablePage() {
   const [state, setState] = useState<State | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
+  const [canImport, setCanImport] = useState(false);
+  const [hasLocal, setHasLocal] = useState(false);
+  const storage = useRef<Awaited<ReturnType<typeof openCloudTimeTable>> | null>(null);
+  const locked = useRef(false);
+  const editing = useRef(false);
+  const pending = useRef<State | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const newTableButton = useRef<HTMLButtonElement>(null);
   const addItemButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    // Defer browser storage access until after hydration.
-    const timer = window.setTimeout(() => {
+    let disposed = false;
+    async function refresh() {
+      if (locked.current || editing.current || pending.current) return;
+      locked.current = true;
+      setBusy(true);
       try {
-        setState(parseState(window.localStorage.getItem(STORAGE_KEY)));
+        const cloud = await openCloudTimeTable(createClient());
+        if (disposed) return;
+        storage.current = cloud;
+        setState(cloud.state);
+        setCanImport(!cloud.exists);
+        try {
+          setHasLocal(parseState(window.localStorage.getItem(STORAGE_KEY)).tables.length > 0);
+        } catch { setHasLocal(false); }
+        setError("");
       } catch {
-        setError("Unable to load saved timetables. Check browser storage and reload.");
+        if (!disposed) setError("Unable to load cloud timetables. Refresh to retry.");
+      } finally {
+        locked.current = false;
+        if (!disposed) setBusy(false);
       }
-    }, 0);
-    return () => window.clearTimeout(timer);
+    }
+    const timer = window.setTimeout(() => void refresh(), 0);
+    window.addEventListener("focus", refresh);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 30_000);
+    return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+    };
   }, []);
 
   const table = state?.tables.find(({ id }) => id === state.activeId);
 
-  function commit(next: State) {
+  async function commit(next: State) {
+    if (locked.current || !storage.current) return;
+    locked.current = true;
+    pending.current = next;
+    setUnsaved(true);
+    setBusy(true);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      await storage.current.save(next);
       setState(next);
+      setCanImport(false);
       setEditor(null);
+      editing.current = false;
+      pending.current = null;
+      setUnsaved(false);
       setError("");
-    } catch {
-      setError("Unable to save. Check browser storage and try again.");
+    } catch (error) {
+      setError(error instanceof TimeTableConflict
+        ? "Another device changed your timetable. Reload the page to get the latest version before editing again."
+        : "Unable to save to Supabase. Retry the same change or reload the page.");
+    } finally {
+      locked.current = false;
+      setBusy(false);
     }
   }
 
+  function importLocal() {
+    if (!canImport || locked.current) return;
+    try {
+      const local = parseState(window.localStorage.getItem(STORAGE_KEY));
+      if (local.tables.length && window.confirm("Import this browser’s timetables into your signed-in account?")) {
+        void commit(local);
+      }
+    } catch { setError("Invalid local timetable data. No cloud data was changed."); }
+  }
+
   function open(event: MouseEvent<HTMLButtonElement>, next: Editor) {
+    if (locked.current || pending.current) return;
+    editing.current = true;
     opener.current = event.currentTarget;
     setError("");
     setEditor(next);
@@ -87,7 +147,8 @@ export function TimeTablePage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editor || !state) return;
+    if (!editor || !state || locked.current) return;
+    if (pending.current) { void commit(pending.current); return; }
 
     if (editor.kind === "table") {
       const name = editor.name.trim();
@@ -166,7 +227,7 @@ export function TimeTablePage() {
             id="timetable-select"
             className={fieldClass}
             value={state?.activeId ?? ""}
-            disabled={!table}
+            disabled={!table || busy || unsaved}
             onChange={(event) => {
               if (state) commit({ ...state, activeId: event.target.value });
             }}
@@ -183,17 +244,28 @@ export function TimeTablePage() {
           ref={newTableButton}
           className="h-9"
           variant="outline"
-          disabled={!state}
+          disabled={!state || busy || unsaved}
           onClick={(event) => open(event, { kind: "table", rename: false, name: "" })}
         >
           <Plus /> New timetable
         </Button>
       </div>
 
+      <p role="status" className="text-sm text-muted-foreground">
+        {busy ? "Syncing with Supabase…" : state ? "Cloud timetables" : "Not loaded"}
+      </p>
+      {canImport && hasLocal && (
+        <Button variant="outline" disabled={busy || unsaved} onClick={importLocal}>
+          Import timetables from this browser
+        </Button>
+      )}
       {!editor && error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
+      )}
+      {!editor && error && unsaved && (
+        <Button variant="outline" disabled={busy} onClick={() => { if (pending.current) void commit(pending.current); }}>Retry save</Button>
       )}
       {!state && !error && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -224,6 +296,7 @@ export function TimeTablePage() {
               <Button
                 size="icon"
                 variant="ghost"
+                disabled={busy || unsaved}
                 aria-label="Rename timetable"
                 title="Rename timetable"
                 onClick={(event) => open(event, { kind: "table", rename: true, name: table.name })}
@@ -233,6 +306,7 @@ export function TimeTablePage() {
               <Button
                 size="icon"
                 variant="ghost"
+                disabled={busy || unsaved}
                 aria-label="Delete timetable"
                 title="Delete timetable"
                 onClick={(event) => open(event, { kind: "delete-table" })}
@@ -265,6 +339,7 @@ export function TimeTablePage() {
                     <Button
                       size="icon"
                       variant="ghost"
+                      disabled={busy || unsaved}
                       aria-label={`Edit ${item.title}`}
                       title="Edit activity"
                       onClick={(event) => open(event, { kind: "item", item })}
@@ -274,6 +349,7 @@ export function TimeTablePage() {
                     <Button
                       size="icon"
                       variant="ghost"
+                      disabled={busy || unsaved}
                       aria-label={`Delete ${item.title}`}
                       title="Delete activity"
                       onClick={(event) => open(event, { kind: "delete-item", item })}
@@ -291,6 +367,7 @@ export function TimeTablePage() {
           <div className="border-t p-4">
             <Button
               ref={addItemButton}
+              disabled={busy || unsaved}
               className="h-9"
               onClick={(event) =>
                 open(event, {
@@ -315,7 +392,8 @@ export function TimeTablePage() {
       <Dialog
         open={editor !== null}
         onOpenChange={(isOpen) => {
-          if (!isOpen) {
+          if (!isOpen && !locked.current && !pending.current) {
+            editing.current = false;
             setEditor(null);
             setError("");
           }
@@ -346,6 +424,7 @@ export function TimeTablePage() {
           </DialogHeader>
 
           <form noValidate onSubmit={submit} className="grid gap-4">
+            <fieldset disabled={busy || unsaved} className="grid gap-4">
             {editor?.kind === "table" && (
               <div className="grid gap-2">
                 <Label htmlFor="timetable-name">Name</Label>
@@ -421,6 +500,7 @@ export function TimeTablePage() {
               </>
             )}
 
+            </fieldset>
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
@@ -428,12 +508,12 @@ export function TimeTablePage() {
             )}
             <div className="flex flex-wrap justify-end gap-2">
               <DialogClose asChild>
-                <Button variant="outline" type="button">
+                <Button variant="outline" type="button" disabled={busy || unsaved}>
                   Cancel
                 </Button>
               </DialogClose>
-              <Button variant={deleting ? "destructive" : "default"} type="submit">
-                {deleting ? "Delete" : "Save"}
+              <Button variant={deleting ? "destructive" : "default"} type="submit" disabled={busy}>
+                {busy ? "Saving…" : unsaved ? "Retry save" : deleting ? "Delete" : "Save"}
               </Button>
             </div>
           </form>
