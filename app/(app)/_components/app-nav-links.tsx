@@ -6,6 +6,7 @@ import {
   ChartCandlestick,
   Calculator,
   CalendarDays,
+  BookOpen,
   ChartNoAxesCombined,
   GitBranch,
 } from "lucide-react";
@@ -15,6 +16,7 @@ const LINKS = [
   { href: "/trading-dashboard", label: "Workspace", icon: ChartCandlestick },
   { href: "/market-analysis", label: "Analysis", icon: ChartNoAxesCombined },
   { href: "/scenarios", label: "Scenarios", icon: GitBranch },
+  { href: "/journal", label: "Journal", icon: BookOpen },
   { href: "/time-table", label: "Time Table", icon: CalendarDays },
   { href: "/calculator", label: "Calculator", icon: Calculator },
 ] as const;
