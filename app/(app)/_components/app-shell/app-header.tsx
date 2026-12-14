@@ -30,7 +30,7 @@ export function AppHeader() {
         </span>
       </div>
       <span className="h-5 w-px shrink-0 bg-border" aria-hidden />
-      <AppNavLinks className="min-w-0" />
+      <AppNavLinks className="hidden md:flex" />
       <div className="ml-auto">
         <AppMenu />
       </div>

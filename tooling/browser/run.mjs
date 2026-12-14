@@ -1,3 +1,4 @@
+import { verifyTimeTable } from "./time-table.mjs";
 import { verifyScenarios } from "./scenarios.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -9,7 +10,12 @@ import path from "node:path";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const scenarios = process.argv.includes("--scenarios");
-const output = path.join(root, "artifacts/browser", ...(scenarios ? ["scenarios"] : []));
+const timeTableOnly = process.argv.includes("--time-table");
+const output = path.join(
+  root,
+  "artifacts/browser",
+  scenarios ? "scenarios" : timeTableOnly ? "time-table" : "",
+);
 const origin = "http://127.0.0.1:4317";
 const fakeSupabase = "https://workspace-fixtures.invalid";
 const env = {
@@ -121,6 +127,20 @@ async function verifyInspectorClose(page, mobile) {
   await inspector.waitFor({ state: "hidden" });
   await opener.waitFor({ state: "visible" });
 }
+function assertPageErrors(errors) {
+  // The fixture's localhost auth bypass changes the shell during hydration.
+  assert.deepEqual(
+    errors.filter(
+      (message) =>
+        !(
+          message.startsWith("Hydration failed") &&
+          message.includes("<AppHeader>") &&
+          message.includes("/bull-bear.jpg")
+        ),
+    ),
+    [],
+  );
+}
 async function setup(page) {
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -161,24 +181,20 @@ try {
       isMobile: v.mobile,
     });
     const page = await context.newPage();
+    page.setDefaultTimeout(10_000);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await setup(page);
     try {
       if (scenarios) {
         await verifyScenarios(page, origin, v.mobile, path.join(output, v.name + ".png"));
-        // The fixture's localhost auth bypass changes the shell during hydration.
-        assert.deepEqual(
-          errors.filter(
-            (message) =>
-              !(
-                message.startsWith("Hydration failed") &&
-                message.includes("<AppHeader>") &&
-                message.includes("/bull-bear.jpg")
-              ),
-          ),
-          [],
-        );
+        assertPageErrors(errors);
+        report.push({ viewport: v.name, status: "passed" });
+        continue;
+      }
+      await verifyTimeTable(page, origin, v.width < 768, path.join(output, v.name + "-time-table"));
+      if (timeTableOnly) {
+        assertPageErrors(errors);
         report.push({ viewport: v.name, status: "passed" });
         continue;
       }
@@ -250,7 +266,7 @@ try {
       else await closeInspector.click();
       await page.locator("#workspace-inspector").waitFor({ state: "hidden" });
       await page.getByRole("button", { name: "Open inspector" }).waitFor();
-      assert.deepEqual(errors, []);
+      assertPageErrors(errors);
       report.push({ viewport: v.name, status: "passed", initial, fullscreen: full });
     } catch (error) {
       await page.screenshot({ path: path.join(output, v.name + "-failure.png") }).catch(() => {});
