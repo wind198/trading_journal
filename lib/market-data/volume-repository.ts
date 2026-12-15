@@ -2,6 +2,8 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { VolumeProfilePayload, VolumeProfileTimeBin } from "../ticks/volume-profile";
 import { planTickCoverage, type TickRange, type TickWindow } from "./volume-coverage";
 
+import { requireTickResponse, retryTickQuery } from "./tick-retention";
+
 const STALE_MS = 25_000;
 const prefix = (symbol: string, intervalSec: number) =>
   ["market", "tick-counts", symbol, intervalSec] as const;
@@ -16,11 +18,12 @@ function tickOptions(symbol: string, timeframe: string, intervalSec: number, ran
         from_msc: String(range.from), to_msc: String(range.to),
       });
       const response = await fetch(`/api/volume-profile?${params}`, { signal, cache: "no-store" });
-      if (!response.ok) throw new Error("Tick volume unavailable");
+      await requireTickResponse(response);
       const { data } = (await response.json()) as { data: VolumeProfilePayload };
       return { ...range, startedAt, bins: data.time };
     },
     staleTime: STALE_MS,
+    retry: retryTickQuery,
   });
 }
 

@@ -8,6 +8,8 @@ import {
 import type { VolumeProfilePayload } from "@/lib/ticks/volume-profile";
 import { acquireTickCounts } from "./volume-repository";
 
+import { requireTickResponse, retryTickQuery } from "./tick-retention";
+
 const MARKET_QUERY_KEY = ["market"] as const;
 
 /** Drop in-memory + localStorage market cache, then refetch active market queries. */
@@ -113,7 +115,7 @@ export function volumeProfileQueryOptions(
       }
       const [price, time] = await Promise.all([
         fetch(`/api/volume-profile?${params}`, { signal }).then(async (response) => {
-          if (!response.ok) throw new Error("volume-profile");
+          await requireTickResponse(response);
           const body = (await response.json()) as { data: VolumeProfilePayload };
           return body.data.price;
         }),
@@ -121,6 +123,7 @@ export function volumeProfileQueryOptions(
       ]);
       return { price, time };
     },
+    retry: retryTickQuery,
     staleTime: MARKET_RECENT_STALE_MS,
     gcTime: MARKET_GC_TIME_MS,
     refetchInterval: MARKET_RECENT_REFETCH_MS,

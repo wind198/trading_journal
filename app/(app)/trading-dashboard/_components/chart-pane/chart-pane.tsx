@@ -1,5 +1,6 @@
 "use client";
 
+import { isTickHistoryExpired } from "@/lib/market-data/tick-retention";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SessionOpenTimes } from "../../_lib/chart/chart-timezone";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -254,7 +255,7 @@ export function ChartPane({
 
   const volumeProfile = useMemo(() => {
     if (!showVolumeProfile || (pane.id !== "15m" && pane.id !== "3m")) return null;
-    if (!vpGrid || volumeProfileQuery.isPlaceholderData) return null;
+    if (!vpGrid || volumeProfileQuery.isPlaceholderData || volumeProfileQuery.isError) return null;
     const payload = volumeProfileQuery.data;
     const window = volumeProfileWindow;
     const timeBins = window
@@ -273,6 +274,7 @@ export function ChartPane({
     vpIntervalSec,
     vpGrid,
     volumeProfileQuery.isPlaceholderData,
+    volumeProfileQuery.isError,
   ]);
 
   const drawTool: DrawTool = drawingMode.kind === "draw" ? drawingMode.tool : null;
@@ -598,6 +600,7 @@ export function ChartPane({
         data-chart-content
         className={compact ? "absolute inset-0 z-0" : "relative z-0 min-h-0 flex-1"}
       >
+        {showVolumeProfile && isTickHistoryExpired(volumeProfileQuery.error) && <p role="status" className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[80%] rounded border bg-background/90 px-2 py-1 text-xs text-muted-foreground">Volume profile unavailable: raw ticks retained for 14 calendar days.</p>}
         {history.isPending ? (
           <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
             Loading…

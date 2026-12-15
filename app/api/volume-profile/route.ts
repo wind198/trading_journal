@@ -8,6 +8,8 @@ import {
   fetchVolumeProfileTimeTickCounts,
 } from "@/lib/ticks/volume-profile";
 
+import { isTickHistoryExpired, TICK_HISTORY_EXPIRED } from "@/lib/market-data/tick-retention";
+
 const SYMBOL = "EURUSD";
 const ALLOWED_TF = new Set<string>(Object.keys(CANDLE_TIMEFRAMES));
 
@@ -78,6 +80,7 @@ export async function GET(request: NextRequest) {
           : await fetchVolumeProfilePayload(options);
     return NextResponse.json({ data });
   } catch (error) {
+    if (isTickHistoryExpired(error)) return NextResponse.json({ code: TICK_HISTORY_EXPIRED, error: "Volume profile requires raw ticks within the 14-day retention window." }, { status: 422 });
     console.error("volume profile", error instanceof Error ? error.message : "failed");
     return NextResponse.json({ error: "volume_profile_failed" }, { status: 500 });
   }
